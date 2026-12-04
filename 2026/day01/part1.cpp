@@ -7,6 +7,14 @@
 
 std::unordered_map<uint64_t, uint64_t> id_counts;
 
+// This gives output
+// id 815 count 7
+// id 751 count 6
+// id 598 count 6
+// id 481 count 6
+// id 161 count 5
+// The solution is nonunique?
+// The correct answer was 815*751*481.
 int main() {
   uint64_t id;
 
@@ -29,17 +37,18 @@ int main() {
   // }
   // std::println();
 
-  uint64_t product = 1;
+  size_t total_counts = 0;
+  uint64_t last_count = 0, current_count = 0;
 
-  for (const auto& i : std::views::iota(0, 3)) {
-    auto max_count_id = std::max_element(
+  while (total_counts < 3 || last_count == current_count) {
+    last_count = current_count;
+    auto id_count_max = std::max_element(
         id_counts.begin(), id_counts.end(), [](const auto& a, const auto& b) {
           return a.second < b.second;
         });
-    product *= max_count_id->first;
-    std::println("id {} count {}", max_count_id->first, max_count_id->second);
-    id_counts.erase(max_count_id);
+    current_count = id_count_max->second;
+    std::println("id {} count {}", id_count_max->first, id_count_max->second);
+    id_counts.erase(id_count_max);
+    total_counts++;
   }
-
-  std::println("{}", product);
 }
