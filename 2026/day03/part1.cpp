@@ -5,46 +5,26 @@
 #include <string>
 #include <unordered_set>
 
-struct Point
-{
-  int x;
-  int y;
-
-  bool operator==(const Point &) const = default;
-};
-
-template <>
-struct std::hash<Point>
-{
-  size_t operator()(const Point &p) const noexcept
-  {
-    auto hx = std::hash<int>{}(p.x);
-    auto hy = std::hash<int>{}(p.y);
-    return std::hash<size_t>{}(hx * hy);
-  }
-};
-
-bool IsWhitespace(const char &c)
-{
-  static const std::string wss(" \t\r\n");
-  return wss.contains((c));
-}
+#include "utils.h"
 
 /**
  * Checks if point is an upper left corner of a square of the side_length in the
  * given set of trees.
  */
 bool IsPartOfSquare(
-    const Point &point, const std::unordered_set<Point> trees, int side_length)
+    const Point<int> &point,
+    const std::unordered_set<Point<int>> trees,
+    int side_length)
 {
-  return trees.contains(Point(point.x + side_length, point.y)) &&
-         trees.contains(Point(point.x, point.y + side_length)) &&
-         trees.contains(Point(point.x + side_length, point.y + side_length));
+  return trees.contains(Point<int>(point.x + side_length, point.y)) &&
+         trees.contains(Point<int>(point.x, point.y + side_length)) &&
+         trees.contains(
+             Point<int>(point.x + side_length, point.y + side_length));
 }
 
 int main()
 {
-  std::unordered_set<Point> trees;
+  std::unordered_set<Point<int>> trees;
   int width = 0, height = 0;
 
   std::string line;
