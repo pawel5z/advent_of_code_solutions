@@ -61,18 +61,19 @@ int main()
 
     std::print("\rAnalysing barcode {}", line_count);
 
-    size_t length = 1;
     bool found = false;
-    for (length = 0; !found; length++)
+    for (size_t length = 1; !found; length++)
     {
-      for (const auto &instructions : Product(barcode, length))
+      for (auto instructions : Product(colors, length))
       {
         std::string instructions_str(instructions.begin(), instructions.end());
-        instructions_str.push_back('\0');
+
+        // debug
+        // std::println("{}", instructions_str);
 
         if (produces(instructions_str, barcode))
         {
-          total += instructions_str.length();
+          total += instructions_str.size();
           found = true;
           break;
         }
