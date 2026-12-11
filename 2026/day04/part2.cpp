@@ -7,46 +7,6 @@
 
 static const std::string colors = "roygbv";
 
-bool produces(const std::string &instructions, const std::string &barcode)
-{
-  return std::ranges::all_of(
-      std::views::enumerate(barcode),
-      [&](const auto &v)
-      {
-        auto &[i, color] = v;
-        return color == '?' ||
-               color == instructions.at(i % instructions.length());
-      });
-}
-
-std::generator<std::string> Candidates(
-    std::string_view barcode, size_t pos, std::string acc)
-{
-  if (pos == barcode.length())
-  {
-    co_yield acc;
-    co_return;
-  }
-
-  if (barcode.at(pos) == '?')
-  {
-    for (const auto &c : colors)
-    {
-      co_yield std::ranges::elements_of(Candidates(barcode, pos + 1, acc + c));
-    }
-  }
-  else
-  {
-    co_yield std::ranges::elements_of(
-        Candidates(barcode, pos + 1, acc + barcode.at(pos)));
-  }
-}
-
-std::generator<std::string> Candidates(std::string_view barcode)
-{
-  co_yield std::ranges::elements_of(Candidates(barcode, 0, std::string()));
-}
-
 int main()
 {
   std::string barcode;
@@ -67,19 +27,36 @@ int main()
   std::println("Barcode length: {}", barcode.length());
 
   bool found = false;
+
   for (size_t length = 1; !found; length++)
   {
-    std::print("\rTrying instructions of length {}", length);
+    std::print("\rTrying length {}", length);
 
-    for (auto instructions : Candidates(
-             std::string_view(barcode.begin(), barcode.begin() + length)))
+    std::vector<std::string> color_sets(length, colors);
+
+    for (size_t i = 0; i < barcode.length(); i++)
     {
-      if (produces(instructions, barcode))
-      {
-        std::println("\n{}", length);
-        found = true;
-        break;
-      }
+      color_sets.at(i % length) =
+          color_sets.at(i % length) |
+          std::views::filter(
+              [&, barcode, i](const auto c)
+              {
+                return c == barcode.at(i) || barcode.at(i) == '?';
+              }) |
+          std::ranges::to<std::string>();
     }
+
+    if (std::any_of(
+            color_sets.begin(), color_sets.end(),
+            [](const auto color_set)
+            {
+              return color_set.length() == 0;
+            }))
+    {
+      continue;
+    }
+
+    std::println("\n{}", length);
+    found = true;
   }
 }
