@@ -5,6 +5,8 @@
 #include <ranges>
 #include <vector>
 
+static const std::string colors = "roygbv";
+
 bool produces(const std::string &instructions, const std::string &barcode)
 {
   return std::ranges::all_of(
@@ -17,35 +19,36 @@ bool produces(const std::string &instructions, const std::string &barcode)
       });
 }
 
-template <std::ranges::range R>
-std::generator<std::vector<std::ranges::range_value_t<R>>> Product(
-    R range, size_t repeat, std::vector<std::ranges::range_value_t<R>> acc)
+std::generator<std::string> Candidates(
+    std::string_view barcode, size_t pos, std::string acc)
 {
-  if (repeat == 0)
+  if (pos == barcode.length())
   {
     co_yield acc;
     co_return;
   }
 
-  for (const auto &e : range)
+  if (barcode.at(pos) == '?')
   {
-    auto sub_product = acc;
-    sub_product.push_back(e);
-    co_yield std::ranges::elements_of(Product(range, repeat - 1, sub_product));
+    for (const auto &c : colors)
+    {
+      co_yield std::ranges::elements_of(Candidates(barcode, pos + 1, acc + c));
+    }
+  }
+  else
+  {
+    co_yield std::ranges::elements_of(
+        Candidates(barcode, pos + 1, acc + barcode.at(pos)));
   }
 }
 
-template <std::ranges::range R>
-std::generator<std::vector<std::ranges::range_value_t<R>>> Product(
-    const R range, size_t repeat)
+std::generator<std::string> Candidates(std::string_view barcode)
 {
-  co_yield std::ranges::elements_of(Product(range, repeat, {}));
+  co_yield std::ranges::elements_of(Candidates(barcode, 0, std::string()));
 }
 
 int main()
 {
-  const std::string colors = "roygbv";
-
   size_t total = 0;
   size_t line_count = 0;
   std::string barcode;
@@ -64,16 +67,15 @@ int main()
     bool found = false;
     for (size_t length = 1; !found; length++)
     {
-      for (auto instructions : Product(colors, length))
+      for (auto instructions : Candidates(
+               std::string_view(barcode.begin(), barcode.begin() + length)))
       {
-        std::string instructions_str(instructions.begin(), instructions.end());
-
         // debug
         // std::println("{}", instructions_str);
 
-        if (produces(instructions_str, barcode))
+        if (produces(instructions, barcode))
         {
-          total += instructions_str.size();
+          total += instructions.length();
           found = true;
           break;
         }
