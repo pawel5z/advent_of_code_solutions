@@ -1,4 +1,5 @@
 #include <functional>
+#include <generator>
 
 template <typename T>
 struct Point
@@ -21,3 +22,4 @@ struct std::hash<Point<T>>
 };
 
 bool IsWhitespace(const char &c);
+std::generator<std::string> Tokenize(std::string_view string, char delimiter);

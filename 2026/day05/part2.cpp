@@ -8,6 +8,8 @@
 #include <regex>
 #include <unordered_set>
 
+#include "utils.h"
+
 using Operation = std::function<uint(uint)>;
 
 std::generator<uint> ReachableNumbers(
@@ -37,24 +39,6 @@ std::generator<uint> ReachableNumbers(
 {
   std::unordered_set<uint> reached;
   co_yield std::ranges::elements_of(ReachableNumbers(operations, acc, reached));
-}
-
-std::generator<std::string> Tokenize(std::string_view string, char delimiter)
-{
-  auto begin = string.begin();
-  while (begin < string.end())
-  {
-    auto delimiter_pos =
-        string.find(delimiter, std::distance(string.begin(), begin));
-
-    if (delimiter_pos == std::string::npos)
-    {
-      delimiter_pos = string.length();
-    }
-
-    co_yield std::string(begin, string.begin() + delimiter_pos);
-    begin = string.begin() + delimiter_pos + 1;
-  }
 }
 
 int main()
