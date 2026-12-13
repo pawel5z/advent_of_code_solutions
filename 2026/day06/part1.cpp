@@ -98,7 +98,7 @@ std::generator<Point<int>> GetPositionCandidates(
   }
 }
 
-int GetLightSortingScore(Id light, IdToPositionMap id_to_position)
+int GetLightSortingScore(Id light, const IdToPositionMap &id_to_position)
 {
   return connections.at(light).size() +
          std::ranges::fold_left(
