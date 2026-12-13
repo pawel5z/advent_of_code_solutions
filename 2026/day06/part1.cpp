@@ -116,6 +116,8 @@ std::tuple<bool, PositionToIdMap, IdToPositionMap> FindPlacement(
     IdToPositionMap id_to_position,
     std::unordered_set<Id> remaining_lights)
 {
+  std::print("\rRemaining lights: {}   ", remaining_lights.size());
+
   if (!remaining_lights.size())
   {
     return {true, position_to_id, id_to_position};
@@ -229,7 +231,7 @@ int main()
       });
 
   std::println(
-      "{}", position_to_id.at(
-                {(x_min->first.x + x_max->first.x) / 2,
-                 (y_min->first.y + y_max->first.y) / 2}));
+      "\n{}", position_to_id.at(
+                  {(x_min->first.x + x_max->first.x) / 2,
+                   (y_min->first.y + y_max->first.y) / 2}));
 }
