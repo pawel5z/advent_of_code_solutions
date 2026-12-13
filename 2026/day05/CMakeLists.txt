@@ -1,13 +1,9 @@
-add_executable(
-    2026_day05_part1
-    part1.cpp
-    # ${CMAKE_SOURCE_DIR}/cpp_utils/utils.cpp
+add_solution(2026 05 1
+    ADDITIONAL_SOURCES
+    ${CMAKE_SOURCE_DIR}/cpp_utils/utils.cpp
 )
-set_target_properties(2026_day05_part1 PROPERTIES OUTPUT_NAME "solve_part_1")
 
-add_executable(
-    2026_day05_part2
-    part2.cpp
-    # ${CMAKE_SOURCE_DIR}/cpp_utils/utils.cpp
+add_solution(2026 05 2
+    ADDITIONAL_SOURCES
+    ${CMAKE_SOURCE_DIR}/cpp_utils/utils.cpp
 )
-set_target_properties(2026_day05_part2 PROPERTIES OUTPUT_NAME "solve_part_2")
