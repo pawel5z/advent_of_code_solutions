@@ -1,3 +1,4 @@
+#include <format>
 #include <functional>
 #include <generator>
 
@@ -26,6 +27,22 @@ struct std::hash<Point<T>>
     auto hx = std::hash<T>{}(p.x);
     auto hy = std::hash<T>{}(p.y);
     return std::hash<size_t>{}(hx * hy);
+  }
+};
+
+template <typename T>
+struct std::formatter<Point<T>, char>
+{
+  template <class ParseContext>
+  constexpr ParseContext::iterator parse(ParseContext &ctx)
+  {
+    return ctx.begin();
+  }
+
+  template <class FmtContext>
+  FmtContext::iterator format(Point<T> p, FmtContext &ctx) const
+  {
+    return std::format_to(ctx.out(), "{},{}", p.x, p.y);
   }
 };
 
