@@ -212,7 +212,7 @@ std::optional<Pos> FindPos(
   return std::nullopt;
 }
 
-int main()
+int main(int argc, char *argv[])
 {
   std::string line;
 
@@ -288,7 +288,7 @@ int main()
 
   std::println("{} locations total", recipe_map.size());
 
-  auto maybe_pos = FindPos("X");
+  auto maybe_pos = FindPos(argc > 1 ? argv[1] : "X");
 
   if (maybe_pos.has_value())
     std::println("\n{}", maybe_pos.value());
