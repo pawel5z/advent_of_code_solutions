@@ -309,6 +309,29 @@ void PrintTransitiveBetweens()
   std::println("");
 }
 
+void PrintIdentical()
+{
+  std::println("Duplicate positions:");
+  auto locations =
+      std::views::values(location_map) | std::ranges::to<std::vector<Pos>>();
+  std::sort(
+      locations.begin(), locations.end(),
+      [](const auto &a, const auto &b)
+      {
+        return a.x == b.x ? a.y < b.y : a.x < b.x;
+      });
+
+  for (const auto &t : std::views::pairwise(locations))
+  {
+    const auto &[a, b] = t;
+
+    if (a == b)
+      std::println("{}", a);
+  }
+
+  std::println("");
+}
+
 int main(int argc, char *argv[])
 {
   std::string line;
@@ -396,4 +419,7 @@ int main(int argc, char *argv[])
     std::println("\n{}", maybe_pos.value());
   else
     std::println("\nNo solution.");
+
+  // debug
+  // PrintIdentical();
 }
