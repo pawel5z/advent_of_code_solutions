@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cassert>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -165,51 +167,146 @@ Pos ParseDiffPosition(std::string_view diff_str)
 LocationMap location_map;
 RecipeMap recipe_map;
 
-std::optional<Pos> FindPos(
-    std::string id,
-    std::unordered_set<std::shared_ptr<Recipe>> awaiting_recipes = {})
+std::optional<Pos> FollowBetweenChain(
+    std::string origin, std::string target, std::string right, int div = 2)
 {
-  std::print("\r{} found  ", location_map.size());
+  if (location_map.contains(target))
+    return location_map.at(target);
 
-  if (location_map.contains(id))
-    return location_map.at(id);
-
-  if (!recipe_map.contains(id))
-    return std::nullopt;
-
-  for (const auto &recipe : recipe_map.at(id))
+  if (location_map.contains(origin) && location_map.contains(right))
   {
-    auto maybe_pos = recipe->DeterminePosition(location_map);
+    auto right_pos = location_map.at(right);
+    Pos from_right_to_target{
+        location_map.at(origin).x - right_pos.x,
+        location_map.at(origin).y - right_pos.y};
+    Pos target_pos{
+        right_pos.x + from_right_to_target.x / div,
+        right_pos.y + from_right_to_target.y / div};
+    location_map.emplace(target, target_pos);
+    return std::make_optional<Pos>(target_pos);
+  }
 
-    if (maybe_pos.has_value())
-    {
-      location_map.emplace(id, maybe_pos.value());
-      return maybe_pos;
-    }
+  for (const auto &recipe : recipe_map.at(target))
+  {
+    auto recipe_cast = dynamic_cast<ToTheLeftRecipe *>(recipe.get());
 
-    if (awaiting_recipes.contains(recipe))
-    {
+    if (recipe_cast == nullptr)
       continue;
-    }
 
-    for (const auto &dep : recipe->MissingDependencies(location_map))
-    {
-      awaiting_recipes.insert(recipe);
-      FindPos(dep, awaiting_recipes);  // return value ignored
-      awaiting_recipes.erase(recipe);
-    }
+    if (recipe_cast->left_id != target || recipe_cast->middle_id != right)
+      continue;
 
-    // retry after hopefully satisfying dependencies
-    maybe_pos = recipe->DeterminePosition(location_map);
+    auto right_pos = FollowBetweenChain(
+        origin, recipe_cast->middle_id, recipe_cast->right_id, div + 2);
 
-    if (maybe_pos.has_value())
-    {
-      location_map.emplace(id, maybe_pos.value());
-      return maybe_pos;
-    }
+    if (!right_pos.has_value())
+      continue;
+
+    Pos from_right_to_target{
+        location_map.at(origin).x - right_pos.value().x,
+        location_map.at(origin).y - right_pos.value().y};
+    Pos target_pos{
+        right_pos.value().x + from_right_to_target.x / div,
+        right_pos.value().y + from_right_to_target.y / div};
+    location_map.emplace(target, target_pos);
+    return std::make_optional<Pos>(target_pos);
   }
 
   return std::nullopt;
+}
+
+std::optional<Pos> FindPos(std::string id)
+{
+  std::unordered_set<std::string> undetermined_ids =
+      std::views::keys(recipe_map) |
+      std::views::filter(
+          [](const auto &id)
+          {
+            return !location_map.contains(id);
+          }) |
+      std::ranges::to<std::unordered_set>();
+  bool progress = true;
+
+  while (!location_map.contains(id) && progress)
+  {
+    std::print("\r{} found  ", location_map.size());
+    progress = false;
+
+    std::unordered_set<std::string> determined_this_loop{};
+
+    for (const auto undetermined_id : undetermined_ids)
+    {
+      for (const auto &recipe : recipe_map.at(undetermined_id))
+      {
+        auto maybe_pos = recipe->DeterminePosition(location_map);
+
+        if (maybe_pos.has_value())
+        {
+          progress = true;
+          location_map.emplace(undetermined_id, maybe_pos.value());
+          determined_this_loop.emplace(undetermined_id);
+          break;
+        }
+
+        auto between = dynamic_cast<BetweenRecipe *>(recipe.get());
+
+        if (between == nullptr || !location_map.contains(between->left_id))
+          continue;
+
+        maybe_pos = FollowBetweenChain(
+            between->left_id, undetermined_id, between->right_id);
+
+        if (maybe_pos.has_value())
+        {
+          progress = true;
+          location_map.emplace(undetermined_id, maybe_pos.value());
+          determined_this_loop.emplace(undetermined_id);
+          break;
+        }
+      }
+    }
+
+    for (const auto &determined : determined_this_loop)
+      undetermined_ids.erase(determined);
+  }
+
+  return location_map.contains(id) ? std::optional<Pos>(location_map.at(id))
+                                   : std::nullopt;
+}
+
+void PrintTransitiveBetweens()
+{
+  std::println("Connected \"between\" instructions:");
+
+  for (const auto &r_vec1 : std::views::values(recipe_map))
+  {
+    for (const auto &r1 : r_vec1)
+    {
+      auto cast_r1 = dynamic_cast<BetweenRecipe *>(r1.get());
+
+      if (cast_r1 == nullptr)
+        continue;
+
+      for (const auto &r_vec2 : std::views::values(recipe_map))
+      {
+        for (const auto &r2 : r_vec2)
+        {
+          auto cast_r2 = dynamic_cast<BetweenRecipe *>(r1.get());
+
+          if (cast_r2 == nullptr)
+            continue;
+
+          if (cast_r1->middle_id == cast_r2->left_id &&
+              cast_r1->right_id == cast_r2->middle_id)
+          {
+            std::println("found");
+          }
+        }
+      }
+    }
+  }
+
+  std::println("");
 }
 
 int main(int argc, char *argv[])
@@ -237,6 +334,8 @@ int main(int argc, char *argv[])
 
       recipe_map.at(target_id).emplace_back(
           std::make_shared<BetweenRecipe>(left_id, target_id, right_id));
+      // recipe_map.at(target_id).emplace_back(
+      //     std::make_shared<BetweenRecipe>(right_id, target_id, left_id));
 
       if (!recipe_map.contains(left_id))
         recipe_map.emplace(left_id, std::vector<std::shared_ptr<Recipe>>{});
@@ -287,6 +386,9 @@ int main(int argc, char *argv[])
   }
 
   std::println("{} locations total", recipe_map.size());
+
+  // debug
+  PrintTransitiveBetweens();
 
   auto maybe_pos = FindPos(argc > 1 ? argv[1] : "X");
 
