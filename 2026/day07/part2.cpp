@@ -12,6 +12,10 @@
 
 using Pos = Point<int>;
 using LocationMap = std::unordered_map<std::string, Pos>;
+using PosMap = std::unordered_map<Pos, std::vector<std::string>>;
+
+PosMap pos_map;
+LocationMap location_map;
 
 class Recipe
 {
@@ -25,6 +29,8 @@ class Recipe
 
 using RecipeMap =
     std::unordered_map<std::string, std::vector<std::shared_ptr<Recipe>>>;
+
+RecipeMap recipe_map;
 
 class OffsetRecipe : public Recipe
 {
@@ -164,9 +170,6 @@ Pos ParseDiffPosition(std::string_view diff_str)
   return Pos{std::stoi(dx_str) * dx_mul, std::stoi(dy_str) * dy_mul};
 }
 
-LocationMap location_map;
-RecipeMap recipe_map;
-
 std::optional<Pos> FollowBetweenChain(
     std::string origin, std::string target, std::string right, int div = 2)
 {
@@ -245,6 +248,12 @@ std::optional<Pos> FindPos(std::string id)
           progress = true;
           location_map.emplace(undetermined_id, maybe_pos.value());
           determined_this_loop.emplace(undetermined_id);
+
+          if (!pos_map.contains(maybe_pos.value()))
+            pos_map.emplace(maybe_pos.value(), std::vector<std::string>{});
+
+          pos_map.at(maybe_pos.value()).push_back(undetermined_id);
+
           break;
         }
 
@@ -261,6 +270,12 @@ std::optional<Pos> FindPos(std::string id)
           progress = true;
           location_map.emplace(undetermined_id, maybe_pos.value());
           determined_this_loop.emplace(undetermined_id);
+
+          if (!pos_map.contains(maybe_pos.value()))
+            pos_map.emplace(maybe_pos.value(), std::vector<std::string>{});
+
+          pos_map.at(maybe_pos.value()).push_back(undetermined_id);
+
           break;
         }
       }
@@ -357,8 +372,6 @@ int main(int argc, char *argv[])
 
       recipe_map.at(target_id).emplace_back(
           std::make_shared<BetweenRecipe>(left_id, target_id, right_id));
-      // recipe_map.at(target_id).emplace_back(
-      //     std::make_shared<BetweenRecipe>(right_id, target_id, left_id));
 
       if (!recipe_map.contains(left_id))
         recipe_map.emplace(left_id, std::vector<std::shared_ptr<Recipe>>{});
@@ -396,22 +409,30 @@ int main(int argc, char *argv[])
     {
       auto position_str = tokens.at(3);
       auto comma_idx = position_str.find(',');
-      location_map.emplace(
-          target_id,
-          Pos{std::stoi(
-                  std::string(
-                      position_str.begin(), position_str.begin() + comma_idx)),
-              std::stoi(
-                  std::string(
-                      position_str.begin() + comma_idx + 1,
-                      position_str.end()))});
+      Pos pos{
+          std::stoi(
+              std::string(
+                  position_str.begin(), position_str.begin() + comma_idx)),
+          std::stoi(
+              std::string(
+                  position_str.begin() + comma_idx + 1, position_str.end()))};
+
+      if (!pos_map.contains(pos))
+        pos_map.emplace(pos, std::vector<std::string>{});
+
+      pos_map.at(pos).push_back(target_id);
+
+      location_map.emplace(target_id, pos);
     }
   }
 
   std::println("{} locations total", recipe_map.size());
 
   // debug
-  PrintTransitiveBetweens();
+  // PrintIdentical();
+
+  // debug
+  // PrintTransitiveBetweens();
 
   auto maybe_pos = FindPos(argc > 1 ? argv[1] : "X");
 
@@ -419,6 +440,19 @@ int main(int argc, char *argv[])
     std::println("\n{}", maybe_pos.value());
   else
     std::println("\nNo solution.");
+
+  // debug
+  // std::println("Grouped IDs with identical coordinates:");
+  // for (const auto pos : std::views::keys(pos_map))
+  // {
+  //   const auto &ids = pos_map.at(pos);
+
+  //   if (ids.size() == 1)
+  //     continue;
+
+  //   std::println("{}", ids);
+  // }
+  // std::println("");
 
   // debug
   // PrintIdentical();
