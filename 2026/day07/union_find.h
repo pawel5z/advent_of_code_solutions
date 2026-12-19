@@ -5,5 +5,6 @@
 using RepMap =
     std::unordered_map<std::string, std::pair<std::string, std::size_t>>;
 
+bool Create(RepMap &rep_map, const std::string &id);
 const std::string &Find(RepMap &rep_map, const std::string &id);
 void Union(RepMap &rep_map, const std::string &id1, const std::string &id2);

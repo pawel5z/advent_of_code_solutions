@@ -1,5 +1,15 @@
 #include "union_find.h"
 
+bool Create(RepMap &rep_map, const std::string &id)
+{
+  if (rep_map.contains(id))
+    return false;
+
+  rep_map.emplace(
+      id, std::make_pair<std::string, std::size_t>(std::string(id), 1));
+  return true;
+}
+
 const std::string &Find(RepMap &rep_map, const std::string &id)
 {
   auto &root = rep_map.at(id);
