@@ -305,22 +305,18 @@ std::optional<Pos> FindPositionOfLabel(std::string id)
 
 void SearchIdenticalLabels(std::string origin)
 {
-  auto to_consider_queue = std::views::keys(label_to_pos_map) |
-                           std::ranges::to<std::queue<std::string>>();
-  std::unordered_map<std::string, bool> to_consider_map =
-      std::views::keys(label_to_pos_map) |
-      std::views::transform(
-          [](const auto &str)
-          {
-            return std::make_pair<std::string, bool>(std::string(str), true);
-          }) |
-      std::ranges::to<std::unordered_map<std::string, bool>>();
+  std::queue<std::string> to_consider_queue({origin});
+  std::unordered_map<std::string, bool> visited;
 
   while (!to_consider_queue.empty())
   {
     auto current = dsds::Find(rep_map, to_consider_queue.front());
     to_consider_queue.pop();
-    to_consider_map.at(current) = false;
+
+    if (visited.contains(current))
+      continue;
+
+    visited[current] = true;
 
     for (const auto current_recipe :
          rep_map.at(dsds::Find(rep_map, current)).second.second)
@@ -344,10 +340,10 @@ void SearchIdenticalLabels(std::string origin)
           {
             dsds::Union(rep_map, origin_offset_recipe->origin_id, current);
 
-            if (!to_consider_map.contains(origin_offset_recipe->origin_id))
+            if (!visited.contains(origin_offset_recipe->origin_id))
             {
               to_consider_queue.push(origin_offset_recipe->origin_id);
-              to_consider_map.at(origin_offset_recipe->origin_id) = true;
+              visited.at(origin_offset_recipe->origin_id) = true;
             }
           }
         }
