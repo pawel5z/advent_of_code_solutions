@@ -11,9 +11,16 @@ struct Point
   T y;
 
   bool operator==(const Point<T> &) const = default;
+  Point<T> operator-() const;
 
   T ManhattanDistance(const Point<T> &) const;
 };
+
+template <typename T>
+Point<T> Point<T>::operator-() const
+{
+  return Point<T>{-x, -y};
+}
 
 template <typename T>
 T Point<T>::ManhattanDistance(const Point<T> &p) const
