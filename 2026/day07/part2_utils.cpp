@@ -8,9 +8,10 @@ bool Create(RepMap &rep_map, const std::string &id)
     return false;
 
   rep_map.emplace(
-      id, std::make_pair(
-              std::string(id),
-              std::make_pair(1, std::vector<std::shared_ptr<Recipe>>{})));
+      id,
+      std::make_pair(
+          std::string(id),
+          std::make_pair(1, std::unordered_set<std::shared_ptr<Recipe>>{})));
   return true;
 }
 
@@ -31,7 +32,7 @@ std::string Find(RepMap &rep_map, const std::string &id)
   while (node_id != root_id)
   {
     const auto &parent_id = rep_map.at(node_id).first;
-    rep_map.at(root_id).second.second.append_range(
+    rep_map.at(root_id).second.second.insert_range(
         rep_map.at(node_id).second.second);
     node_id = parent_id;
   }

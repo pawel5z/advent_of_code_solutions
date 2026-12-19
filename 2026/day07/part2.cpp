@@ -4,6 +4,7 @@
 #include <iostream>
 #include <memory>
 #include <print>
+#include <queue>
 #include <ranges>
 #include <unordered_map>
 #include <unordered_set>
@@ -302,6 +303,59 @@ std::optional<Pos> FindPositionOfLabel(std::string id)
 //   std::println("");
 // }
 
+void SearchIdenticalLabels(std::string origin)
+{
+  auto to_consider_queue = std::views::keys(label_to_pos_map) |
+                           std::ranges::to<std::queue<std::string>>();
+  std::unordered_map<std::string, bool> to_consider_map =
+      std::views::keys(label_to_pos_map) |
+      std::views::transform(
+          [](const auto &str)
+          {
+            return std::make_pair<std::string, bool>(std::string(str), true);
+          }) |
+      std::ranges::to<std::unordered_map<std::string, bool>>();
+
+  while (!to_consider_queue.empty())
+  {
+    auto current = dsds::Find(rep_map, to_consider_queue.front());
+    to_consider_queue.pop();
+    to_consider_map.at(current) = false;
+
+    for (const auto current_recipe :
+         rep_map.at(dsds::Find(rep_map, current)).second.second)
+    {
+      auto offset_recipe = dynamic_cast<OffsetRecipe *>(current_recipe.get());
+
+      if (offset_recipe != nullptr)
+      {
+        for (const auto origin_recipe :
+             rep_map.at(dsds::Find(rep_map, offset_recipe->origin_id))
+                 .second.second)
+        {
+          auto origin_offset_recipe =
+              dynamic_cast<OffsetRecipe *>(origin_recipe.get());
+
+          if (origin_offset_recipe == nullptr ||
+              origin_offset_recipe->target_id == current)
+            continue;
+
+          if (origin_offset_recipe->offset == -offset_recipe->offset)
+          {
+            dsds::Union(rep_map, origin_offset_recipe->origin_id, current);
+
+            if (!to_consider_map.contains(origin_offset_recipe->origin_id))
+            {
+              to_consider_queue.push(origin_offset_recipe->origin_id);
+              to_consider_map.at(origin_offset_recipe->origin_id) = true;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 int main(int argc, char *argv[])
 {
   std::string line;
@@ -326,18 +380,18 @@ int main(int argc, char *argv[])
       dsds::Create(rep_map, right_id);
 
       rep_map.at(dsds::Find(rep_map, target_id))
-          .second.second.emplace_back(
+          .second.second.insert(
               std::make_shared<BetweenRecipe>(left_id, target_id, right_id));
       rep_map.at(dsds::Find(rep_map, target_id))
-          .second.second.emplace_back(
+          .second.second.insert(
               std::make_shared<BetweenRecipe>(right_id, target_id, left_id));
 
       rep_map.at(dsds::Find(rep_map, target_id))
-          .second.second.emplace_back(
+          .second.second.insert(
               std::make_shared<ToTheLeftRecipe>(left_id, target_id, right_id));
 
       rep_map.at(dsds::Find(rep_map, target_id))
-          .second.second.emplace_back(
+          .second.second.insert(
               std::make_shared<ToTheRightRecipe>(left_id, target_id, right_id));
     }
     else if (line.find("from") != std::string::npos)
@@ -350,7 +404,7 @@ int main(int argc, char *argv[])
 
       // A is +x,-y from B
       rep_map.at(dsds::Find(rep_map, target_id))
-          .second.second.emplace_back(
+          .second.second.insert(
               std::make_shared<OffsetRecipe>(
                   target_id, origin_id, diff.x, diff.y));
 
@@ -358,7 +412,7 @@ int main(int argc, char *argv[])
 
       // B is -x,+y from A
       rep_map.at(dsds::Find(rep_map, origin_id))
-          .second.second.emplace_back(
+          .second.second.insert(
               std::make_shared<OffsetRecipe>(
                   origin_id, target_id, -diff.x, -diff.y));
     }
@@ -383,8 +437,11 @@ int main(int argc, char *argv[])
   // debug
   // PrintTransitiveBetweens();
 
-  auto maybe_pos =
-      FindPositionOfLabel(dsds::Find(rep_map, argc > 1 ? argv[1] : "X"));
+  std::string target = argc > 1 ? argv[1] : "X";
+
+  SearchIdenticalLabels(target);
+
+  auto maybe_pos = FindPositionOfLabel(target);
 
   if (maybe_pos.has_value())
     std::println("\n{}", maybe_pos.value());

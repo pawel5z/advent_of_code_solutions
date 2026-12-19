@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "utils.h"
 
@@ -26,7 +27,7 @@ using RepMap = std::unordered_map<
     std::string,
     std::pair<
         std::string,
-        std::pair<std::size_t, std::vector<std::shared_ptr<Recipe>>>>>;
+        std::pair<std::size_t, std::unordered_set<std::shared_ptr<Recipe>>>>>;
 
 /// @brief Disjoint-set data structure
 namespace dsds
