@@ -8,6 +8,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
+#include "union_find.h"
 #include "utils.h"
 
 using Pos = Point<int>;
@@ -16,6 +17,7 @@ using PosMap = std::unordered_map<Pos, std::vector<std::string>>;
 
 PosMap pos_map;
 LocationMap location_map;
+RepMap rep_map;
 
 class Recipe
 {
@@ -43,22 +45,22 @@ class OffsetRecipe : public Recipe
   std::optional<Pos> DeterminePosition(
       const LocationMap &location_map) const override
   {
-    if (!location_map.contains(origin_id))
+    if (!location_map.contains(Find(rep_map, origin_id)))
       return std::nullopt;
 
-    auto origin_pos = location_map.at(origin_id);
+    auto origin_pos = location_map.at(Find(rep_map, origin_id));
     return Pos{origin_pos.x + offset.x, origin_pos.y + offset.y};
   }
 
   std::generator<std::string> MissingDependencies(
       const LocationMap &location_map) const override
   {
-    if (!location_map.contains(origin_id))
-      co_yield origin_id;
+    if (!location_map.contains(Find(rep_map, origin_id)))
+      co_yield Find(rep_map, origin_id);
   }
 
-  std::string origin_id, target_id;
-  Pos offset;
+  const std::string origin_id, target_id;
+  const Pos offset;
 };
 
 class BetweenRecipe : public Recipe
@@ -73,25 +75,26 @@ class BetweenRecipe : public Recipe
   std::optional<Pos> DeterminePosition(
       const LocationMap &location_map) const override
   {
-    if (!location_map.contains(left_id) || !location_map.contains(right_id))
+    if (!location_map.contains(Find(rep_map, left_id)) ||
+        !location_map.contains(Find(rep_map, right_id)))
       return std::nullopt;
 
-    auto left_pos = location_map.at(left_id);
-    auto right_pos = location_map.at(right_id);
+    auto left_pos = location_map.at(Find(rep_map, left_id));
+    auto right_pos = location_map.at(Find(rep_map, right_id));
     return Pos{(left_pos.x + right_pos.x) / 2, (left_pos.y + right_pos.y) / 2};
   }
 
   std::generator<std::string> MissingDependencies(
       const LocationMap &location_map) const override
   {
-    if (!location_map.contains(left_id))
-      co_yield left_id;
+    if (!location_map.contains(Find(rep_map, left_id)))
+      co_yield Find(rep_map, left_id);
 
-    if (!location_map.contains(right_id))
-      co_yield right_id;
+    if (!location_map.contains(Find(rep_map, right_id)))
+      co_yield Find(rep_map, right_id);
   }
 
-  std::string left_id, middle_id, right_id;
+  const std::string left_id, middle_id, right_id;
 };
 
 class ToTheLeftRecipe : public BetweenRecipe
@@ -106,11 +109,12 @@ class ToTheLeftRecipe : public BetweenRecipe
   std::optional<Pos> DeterminePosition(
       const LocationMap &location_map) const override
   {
-    if (!location_map.contains(middle_id) || !location_map.contains(right_id))
+    if (!location_map.contains(Find(rep_map, middle_id)) ||
+        !location_map.contains(Find(rep_map, right_id)))
       return std::nullopt;
 
-    auto middle_pos = location_map.at(middle_id);
-    auto right_pos = location_map.at(right_id);
+    auto middle_pos = location_map.at(Find(rep_map, middle_id));
+    auto right_pos = location_map.at(Find(rep_map, right_id));
     Pos towards_left = {middle_pos.x - right_pos.x, middle_pos.y - right_pos.y};
     return Pos{middle_pos.x + towards_left.x, middle_pos.y + towards_left.y};
   }
@@ -118,11 +122,11 @@ class ToTheLeftRecipe : public BetweenRecipe
   std::generator<std::string> MissingDependencies(
       const LocationMap &location_map) const override
   {
-    if (!location_map.contains(middle_id))
-      co_yield middle_id;
+    if (!location_map.contains(Find(rep_map, middle_id)))
+      co_yield Find(rep_map, middle_id);
 
-    if (!location_map.contains(right_id))
-      co_yield right_id;
+    if (!location_map.contains(Find(rep_map, right_id)))
+      co_yield Find(rep_map, right_id);
   }
 };
 
@@ -138,11 +142,12 @@ class ToTheRightRecipe : public BetweenRecipe
   std::optional<Pos> DeterminePosition(
       const LocationMap &location_map) const override
   {
-    if (!location_map.contains(left_id) || !location_map.contains(middle_id))
+    if (!location_map.contains(Find(rep_map, left_id)) ||
+        !location_map.contains(Find(rep_map, middle_id)))
       return std::nullopt;
 
-    auto left_pos = location_map.at(left_id);
-    auto middle_pos = location_map.at(middle_id);
+    auto left_pos = location_map.at(Find(rep_map, left_id));
+    auto middle_pos = location_map.at(Find(rep_map, middle_id));
     Pos towards_right = {middle_pos.x - left_pos.x, middle_pos.y - left_pos.y};
     return Pos{middle_pos.x + towards_right.x, middle_pos.y + towards_right.y};
   }
@@ -150,11 +155,11 @@ class ToTheRightRecipe : public BetweenRecipe
   std::generator<std::string> MissingDependencies(
       const LocationMap &location_map) const override
   {
-    if (!location_map.contains(left_id))
-      co_yield left_id;
+    if (!location_map.contains(Find(rep_map, left_id)))
+      co_yield Find(rep_map, left_id);
 
-    if (!location_map.contains(middle_id))
-      co_yield middle_id;
+    if (!location_map.contains(Find(rep_map, middle_id)))
+      co_yield Find(rep_map, middle_id);
   }
 };
 
@@ -257,27 +262,27 @@ std::optional<Pos> FindPos(std::string id)
           break;
         }
 
-        auto between = dynamic_cast<BetweenRecipe *>(recipe.get());
+        // auto between = dynamic_cast<BetweenRecipe *>(recipe.get());
 
-        if (between == nullptr || !location_map.contains(between->left_id))
-          continue;
+        // if (between == nullptr || !location_map.contains(between->left_id))
+        //   continue;
 
-        maybe_pos = FollowBetweenChain(
-            between->left_id, undetermined_id, between->right_id);
+        // maybe_pos = FollowBetweenChain(
+        //     between->left_id, undetermined_id, between->right_id);
 
-        if (maybe_pos.has_value())
-        {
-          progress = true;
-          location_map.emplace(undetermined_id, maybe_pos.value());
-          determined_this_loop.emplace(undetermined_id);
+        // if (maybe_pos.has_value())
+        // {
+        //   progress = true;
+        //   location_map.emplace(undetermined_id, maybe_pos.value());
+        //   determined_this_loop.emplace(undetermined_id);
 
-          if (!pos_map.contains(maybe_pos.value()))
-            pos_map.emplace(maybe_pos.value(), std::vector<std::string>{});
+        //   if (!pos_map.contains(maybe_pos.value()))
+        //     pos_map.emplace(maybe_pos.value(), std::vector<std::string>{});
 
-          pos_map.at(maybe_pos.value()).push_back(undetermined_id);
+        //   pos_map.at(maybe_pos.value()).push_back(undetermined_id);
 
-          break;
-        }
+        //   break;
+        // }
       }
     }
 
@@ -361,11 +366,14 @@ int main(int argc, char *argv[])
     const auto &tokens =
         Tokenize(line, ' ') | std::ranges::to<std::vector<std::string>>();
     std::string target_id = tokens.at(0);
+    Create(rep_map, target_id);
 
     if (line.find("between") != std::string::npos)
     {
       auto left_id = tokens.at(3);
       auto right_id = tokens.at(5);
+      Create(rep_map, left_id);
+      Create(rep_map, right_id);
 
       if (!recipe_map.contains(target_id))
         recipe_map.emplace(target_id, std::vector<std::shared_ptr<Recipe>>{});
@@ -388,6 +396,7 @@ int main(int argc, char *argv[])
     else if (line.find("from") != std::string::npos)
     {
       auto origin_id = tokens.at(4);
+      Create(rep_map, origin_id);
       auto diff = ParseDiffPosition(tokens.at(2));
 
       if (!recipe_map.contains(target_id))
