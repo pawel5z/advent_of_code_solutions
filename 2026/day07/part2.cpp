@@ -360,6 +360,83 @@ std::optional<Pos> FindPositionOfLabel(std::string id)
 //   }
 // }
 
+void RefineLabel(std::string label)
+{
+  std::unordered_set<std::string> to_refine_set{label};
+  std::queue<std::string> to_refine_queue({label});
+
+  while (!to_refine_queue.empty())
+  {
+    auto current = to_refine_queue.front();
+    to_refine_set.erase(current);
+    to_refine_queue.pop();
+
+    current = dsds::Find(rep_map, current);
+    auto recipes = rep_map.at(current).contributed_recipes;
+
+    // Check the recipes that current is part of.
+    for (const auto &r1 : recipes)
+    {
+      const auto r1_cast = dynamic_cast<OffsetRecipe *>(r1.get());
+
+      if (r1_cast == nullptr)
+        continue;
+
+      for (const auto &r2 : recipes)
+      {
+        const auto r2_cast = dynamic_cast<OffsetRecipe *>(r2.get());
+
+        if (r2_cast == nullptr || r1_cast == r2_cast)
+          continue;
+
+        // the two recipes are different offset recipes
+
+        const auto target1 = dsds::Find(rep_map, r1_cast->target_id);
+        const auto target2 = dsds::Find(rep_map, r2_cast->target_id);
+
+        if (target1 == target2)
+          // Already identified as the same label.
+          continue;
+
+        if (r1_cast->offset == r2_cast->offset)
+        {
+          auto union_ret = dsds::Union(rep_map, target1, target2);
+          const auto root = dsds::Find(rep_map, target1);
+
+          if (union_ret && !to_refine_set.contains(root))
+          {
+            to_refine_set.insert(root);
+            to_refine_queue.push(root);
+          }
+        }
+      }
+    }
+
+    // current = dsds::Find(rep_map, current);
+    // // Check the recipes contributing to current.
+    // auto contributing_labels =
+    //     rep_map.at(current).recipes |
+    //     std::views::transform(
+    //         [](const auto r)
+    //         {
+    //           return r->Dependencies() |
+    //                  std::ranges::to<std::vector<std::string>>();
+    //         }) |
+    //     std::views::join |
+    //     std::ranges::to<std::unordered_set<std::string>>();
+
+    // for (auto contributing_label : contributing_labels)
+    // {
+    //   contributing_label = dsds::Find(rep_map, contributing_label);
+    //   if (!to_refine_set.contains(contributing_label))
+    //   {
+    //     to_refine_set.insert(contributing_label);
+    //     to_refine_queue.push(contributing_label);
+    //   }
+    // }
+  }
+}
+
 int main(int argc, char *argv[])
 {
   std::string line;
@@ -395,20 +472,20 @@ int main(int argc, char *argv[])
       auto &mid_node = rep_map.at(dsds::Find(rep_map, target_id));
       mid_node.recipes.insert(mid_recipe);
       mid_node.recipes.insert(mid_symmetry_recipe);
-      mid_node.contributed_recipes.insert(left_recipe);
-      mid_node.contributed_recipes.insert(right_recipe);
+      // mid_node.contributed_recipes.insert(left_recipe);
+      // mid_node.contributed_recipes.insert(right_recipe);
 
-      auto &left_node = rep_map.at(dsds::Find(rep_map, target_id));
-      left_node.recipes.insert(left_recipe);
-      left_node.contributed_recipes.insert(mid_recipe);
-      left_node.contributed_recipes.insert(mid_symmetry_recipe);
-      left_node.contributed_recipes.insert(right_recipe);
+      // auto &left_node = rep_map.at(dsds::Find(rep_map, target_id));
+      // left_node.recipes.insert(left_recipe);
+      // left_node.contributed_recipes.insert(mid_recipe);
+      // left_node.contributed_recipes.insert(mid_symmetry_recipe);
+      // left_node.contributed_recipes.insert(right_recipe);
 
-      auto &right_node = rep_map.at(dsds::Find(rep_map, target_id));
-      right_node.recipes.insert(right_recipe);
-      right_node.contributed_recipes.insert((mid_recipe));
-      right_node.contributed_recipes.insert((mid_symmetry_recipe));
-      right_node.contributed_recipes.insert((left_recipe));
+      // auto &right_node = rep_map.at(dsds::Find(rep_map, target_id));
+      // right_node.recipes.insert(right_recipe);
+      // right_node.contributed_recipes.insert((mid_recipe));
+      // right_node.contributed_recipes.insert((mid_symmetry_recipe));
+      // right_node.contributed_recipes.insert((left_recipe));
     }
     else if (line.find("from") != std::string::npos)
     {
@@ -418,16 +495,16 @@ int main(int argc, char *argv[])
 
       auto target_recipe =
           std::make_shared<OffsetRecipe>(target_id, origin_id, diff.x, diff.y);
-      auto origin_recipe = std::make_shared<OffsetRecipe>(
-          origin_id, target_id, -diff.x, -diff.y);
+      // auto origin_recipe = std::make_shared<OffsetRecipe>(
+      //     origin_id, target_id, -diff.x, -diff.y);
 
       auto &target_node = rep_map.at(dsds::Find(rep_map, target_id));
       target_node.recipes.insert(target_recipe);  // A is +x,-y from B
-      target_node.contributed_recipes.insert(origin_recipe);
+      // target_node.contributed_recipes.insert(origin_recipe);
 
-      auto &origin_node = rep_map.at(dsds::Find(rep_map, origin_id));
-      origin_node.recipes.insert(origin_recipe);  // B is -x,+y from A
-      origin_node.contributed_recipes.insert(target_recipe);
+      // auto &origin_node = rep_map.at(dsds::Find(rep_map, origin_id));
+      // origin_node.recipes.insert(origin_recipe);  // B is -x,+y from A
+      // origin_node.contributed_recipes.insert(target_recipe);
     }
     else  // concrete position provided
     {
@@ -453,6 +530,8 @@ int main(int argc, char *argv[])
   std::string target = argc > 1 ? argv[1] : "X";
 
   // SearchIdenticalLabels(target);
+
+  RefineLabel(target);
 
   auto maybe_pos = FindPositionOfLabel(target);
 
