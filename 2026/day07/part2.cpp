@@ -33,11 +33,14 @@ class OffsetRecipe : public Recipe
     return Pos{origin_pos.x + offset.x, origin_pos.y + offset.y};
   }
 
-  std::generator<std::string> MissingDependencies(
-      const LabelToPosMap &label_to_pos_map) const override
+  std::generator<std::string> Dependencies() const override
   {
-    if (!label_to_pos_map.contains(dsds::Find(rep_map, origin_id)))
-      co_yield dsds::Find(rep_map, origin_id);
+    co_yield dsds::Find(rep_map, origin_id);
+  }
+
+  std::generator<std::string> Inferred() const override
+  {
+    co_yield dsds::Find(rep_map, target_id);
   }
 
   const std::string origin_id, target_id;
@@ -65,14 +68,15 @@ class BetweenRecipe : public Recipe
     return Pos{(left_pos.x + right_pos.x) / 2, (left_pos.y + right_pos.y) / 2};
   }
 
-  std::generator<std::string> MissingDependencies(
-      const LabelToPosMap &label_to_pos_map) const override
+  std::generator<std::string> Dependencies() const override
   {
-    if (!label_to_pos_map.contains(dsds::Find(rep_map, left_id)))
-      co_yield dsds::Find(rep_map, left_id);
+    co_yield dsds::Find(rep_map, left_id);
+    co_yield dsds::Find(rep_map, right_id);
+  }
 
-    if (!label_to_pos_map.contains(dsds::Find(rep_map, right_id)))
-      co_yield dsds::Find(rep_map, right_id);
+  std::generator<std::string> Inferred() const override
+  {
+    co_yield dsds::Find(rep_map, middle_id);
   }
 
   const std::string left_id, middle_id, right_id;
@@ -100,14 +104,15 @@ class ToTheLeftRecipe : public BetweenRecipe
     return Pos{middle_pos.x + towards_left.x, middle_pos.y + towards_left.y};
   }
 
-  std::generator<std::string> MissingDependencies(
-      const LabelToPosMap &label_to_pos_map) const override
+  std::generator<std::string> Dependencies() const override
   {
-    if (!label_to_pos_map.contains(dsds::Find(rep_map, middle_id)))
-      co_yield dsds::Find(rep_map, middle_id);
+    co_yield dsds::Find(rep_map, middle_id);
+    co_yield dsds::Find(rep_map, right_id);
+  }
 
-    if (!label_to_pos_map.contains(dsds::Find(rep_map, right_id)))
-      co_yield dsds::Find(rep_map, right_id);
+  std::generator<std::string> Inferred() const override
+  {
+    co_yield dsds::Find(rep_map, left_id);
   }
 };
 
@@ -133,14 +138,15 @@ class ToTheRightRecipe : public BetweenRecipe
     return Pos{middle_pos.x + towards_right.x, middle_pos.y + towards_right.y};
   }
 
-  std::generator<std::string> MissingDependencies(
-      const LabelToPosMap &label_to_pos_map) const override
+  std::generator<std::string> Dependencies() const override
   {
-    if (!label_to_pos_map.contains(dsds::Find(rep_map, left_id)))
-      co_yield dsds::Find(rep_map, left_id);
+    co_yield dsds::Find(rep_map, left_id);
+    co_yield dsds::Find(rep_map, middle_id);
+  }
 
-    if (!label_to_pos_map.contains(dsds::Find(rep_map, middle_id)))
-      co_yield dsds::Find(rep_map, middle_id);
+  std::generator<std::string> Inferred() const override
+  {
+    co_yield dsds::Find(rep_map, right_id);
   }
 };
 
@@ -225,8 +231,9 @@ std::optional<Pos> FindPositionOfLabel(std::string id)
 
     for (const auto undetermined_id : undetermined_ids)
     {
-      for (const auto &recipe :
-           rep_map.at(dsds::Find(rep_map, undetermined_id)).second.second)
+      auto recipes = rep_map.at(dsds::Find(rep_map, undetermined_id)).recipes;
+
+      for (const auto &recipe : recipes)
       {
         auto maybe_pos = recipe->DeterminePosition(label_to_pos_map);
 
@@ -303,54 +310,55 @@ std::optional<Pos> FindPositionOfLabel(std::string id)
 //   std::println("");
 // }
 
-void SearchIdenticalLabels(std::string origin)
-{
-  std::queue<std::string> to_consider_queue({origin});
-  std::unordered_map<std::string, bool> visited;
+// void SearchIdenticalLabels(std::string origin)
+// {
+//   std::queue<std::string> to_consider_queue({origin});
+//   std::unordered_map<std::string, bool> visited;
 
-  while (!to_consider_queue.empty())
-  {
-    auto current = dsds::Find(rep_map, to_consider_queue.front());
-    to_consider_queue.pop();
+//   while (!to_consider_queue.empty())
+//   {
+//     auto current = dsds::Find(rep_map, to_consider_queue.front());
+//     to_consider_queue.pop();
 
-    if (visited.contains(current))
-      continue;
+//     if (visited.contains(current))
+//       continue;
 
-    visited[current] = true;
+//     visited[current] = true;
 
-    for (const auto current_recipe :
-         rep_map.at(dsds::Find(rep_map, current)).second.second)
-    {
-      auto offset_recipe = dynamic_cast<OffsetRecipe *>(current_recipe.get());
+//     for (const auto current_recipe :
+//          rep_map.at(dsds::Find(rep_map, current)).second.second)
+//     {
+//       auto offset_recipe = dynamic_cast<OffsetRecipe
+//       *>(current_recipe.get());
 
-      if (offset_recipe != nullptr)
-      {
-        for (const auto origin_recipe :
-             rep_map.at(dsds::Find(rep_map, offset_recipe->origin_id))
-                 .second.second)
-        {
-          auto origin_offset_recipe =
-              dynamic_cast<OffsetRecipe *>(origin_recipe.get());
+//       if (offset_recipe != nullptr)
+//       {
+//         for (const auto origin_recipe :
+//              rep_map.at(dsds::Find(rep_map, offset_recipe->origin_id))
+//                  .second.second)
+//         {
+//           auto origin_offset_recipe =
+//               dynamic_cast<OffsetRecipe *>(origin_recipe.get());
 
-          if (origin_offset_recipe == nullptr ||
-              origin_offset_recipe->target_id == current)
-            continue;
+//           if (origin_offset_recipe == nullptr ||
+//               origin_offset_recipe->target_id == current)
+//             continue;
 
-          if (origin_offset_recipe->offset == -offset_recipe->offset)
-          {
-            dsds::Union(rep_map, origin_offset_recipe->origin_id, current);
+//           if (origin_offset_recipe->offset == -offset_recipe->offset)
+//           {
+//             dsds::Union(rep_map, origin_offset_recipe->origin_id, current);
 
-            if (!visited.contains(origin_offset_recipe->origin_id))
-            {
-              to_consider_queue.push(origin_offset_recipe->origin_id);
-              visited.at(origin_offset_recipe->origin_id) = true;
-            }
-          }
-        }
-      }
-    }
-  }
-}
+//             if (!visited.contains(origin_offset_recipe->origin_id))
+//             {
+//               to_consider_queue.push(origin_offset_recipe->origin_id);
+//               visited.at(origin_offset_recipe->origin_id) = true;
+//             }
+//           }
+//         }
+//       }
+//     }
+//   }
+// }
 
 int main(int argc, char *argv[])
 {
@@ -375,20 +383,32 @@ int main(int argc, char *argv[])
       dsds::Create(rep_map, left_id);
       dsds::Create(rep_map, right_id);
 
-      rep_map.at(dsds::Find(rep_map, target_id))
-          .second.second.insert(
-              std::make_shared<BetweenRecipe>(left_id, target_id, right_id));
-      rep_map.at(dsds::Find(rep_map, target_id))
-          .second.second.insert(
-              std::make_shared<BetweenRecipe>(right_id, target_id, left_id));
+      auto mid_recipe =
+          std::make_shared<BetweenRecipe>(left_id, target_id, right_id);
+      auto mid_symmetry_recipe =
+          std::make_shared<BetweenRecipe>(right_id, target_id, left_id);
+      auto left_recipe =
+          std::make_shared<ToTheLeftRecipe>(left_id, target_id, right_id);
+      auto right_recipe =
+          std::make_shared<ToTheRightRecipe>(left_id, target_id, right_id);
 
-      rep_map.at(dsds::Find(rep_map, target_id))
-          .second.second.insert(
-              std::make_shared<ToTheLeftRecipe>(left_id, target_id, right_id));
+      auto &mid_node = rep_map.at(dsds::Find(rep_map, target_id));
+      mid_node.recipes.insert(mid_recipe);
+      mid_node.recipes.insert(mid_symmetry_recipe);
+      mid_node.contributed_recipes.insert(left_recipe);
+      mid_node.contributed_recipes.insert(right_recipe);
 
-      rep_map.at(dsds::Find(rep_map, target_id))
-          .second.second.insert(
-              std::make_shared<ToTheRightRecipe>(left_id, target_id, right_id));
+      auto &left_node = rep_map.at(dsds::Find(rep_map, target_id));
+      left_node.recipes.insert(left_recipe);
+      left_node.contributed_recipes.insert(mid_recipe);
+      left_node.contributed_recipes.insert(mid_symmetry_recipe);
+      left_node.contributed_recipes.insert(right_recipe);
+
+      auto &right_node = rep_map.at(dsds::Find(rep_map, target_id));
+      right_node.recipes.insert(right_recipe);
+      right_node.contributed_recipes.insert((mid_recipe));
+      right_node.contributed_recipes.insert((mid_symmetry_recipe));
+      right_node.contributed_recipes.insert((left_recipe));
     }
     else if (line.find("from") != std::string::npos)
     {
@@ -396,21 +416,18 @@ int main(int argc, char *argv[])
       dsds::Create(rep_map, origin_id);
       auto diff = ParseDiffPosition(tokens.at(2));
 
-      dsds::Create(rep_map, target_id);
+      auto target_recipe =
+          std::make_shared<OffsetRecipe>(target_id, origin_id, diff.x, diff.y);
+      auto origin_recipe = std::make_shared<OffsetRecipe>(
+          origin_id, target_id, -diff.x, -diff.y);
 
-      // A is +x,-y from B
-      rep_map.at(dsds::Find(rep_map, target_id))
-          .second.second.insert(
-              std::make_shared<OffsetRecipe>(
-                  target_id, origin_id, diff.x, diff.y));
+      auto &target_node = rep_map.at(dsds::Find(rep_map, target_id));
+      target_node.recipes.insert(target_recipe);  // A is +x,-y from B
+      target_node.contributed_recipes.insert(origin_recipe);
 
-      dsds::Create(rep_map, origin_id);
-
-      // B is -x,+y from A
-      rep_map.at(dsds::Find(rep_map, origin_id))
-          .second.second.insert(
-              std::make_shared<OffsetRecipe>(
-                  origin_id, target_id, -diff.x, -diff.y));
+      auto &origin_node = rep_map.at(dsds::Find(rep_map, origin_id));
+      origin_node.recipes.insert(origin_recipe);  // B is -x,+y from A
+      origin_node.contributed_recipes.insert(target_recipe);
     }
     else  // concrete position provided
     {
@@ -435,7 +452,7 @@ int main(int argc, char *argv[])
 
   std::string target = argc > 1 ? argv[1] : "X";
 
-  SearchIdenticalLabels(target);
+  // SearchIdenticalLabels(target);
 
   auto maybe_pos = FindPositionOfLabel(target);
 
