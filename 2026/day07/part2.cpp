@@ -115,21 +115,22 @@ int main(int argc, char *argv[])
 
   // debug
   std::println("Before Gauss elimination");
-  std::println("X:");
+  std::println("x equations:");
   for (const auto &row : xs)
     std::println("{}", row);
-  std::println("Y:");
+  std::println("y equations:");
   for (const auto &row : ys)
     std::println("{}", row);
 
-  // TODO Gauss elim.
+  ComputeRowEchelonForm(xs);
+  ComputeRowEchelonForm(ys);
 
   // debug
   std::println("After Gauss elimination");
-  std::println("X:");
+  std::println("x equations:");
   for (const auto &row : xs)
     std::println("{}", row);
-  std::println("Y:");
+  std::println("y equations:");
   for (const auto &row : ys)
     std::println("{}", row);
 
