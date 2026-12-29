@@ -102,6 +102,58 @@ void ComputeRowEchelonForm(Mat &matrix)
   }
 }
 
+bool IsSolved(const std::vector<float> row)
+{
+  bool non_zero_found = false;
+
+  for (const auto &e : std::views::take(row, row.size() - 1))
+  {
+    bool current_non_zero = e != 0;
+
+    if (non_zero_found && current_non_zero)
+      return false;
+
+    non_zero_found = non_zero_found || current_non_zero;
+  }
+
+  return non_zero_found;
+}
+
+std::optional<float> GetResult(const Mat &matrix, std::size_t idx)
+{
+  for (const auto &row : matrix | std::views::filter(
+                                      [&](const auto &row)
+                                      {
+                                        return IsSolved(row) &&
+                                               row.at(idx) != 0;
+                                      }))
+  {
+    return *(row.end() - 1);
+  }
+
+  return std::nullopt;
+}
+
+std::optional<Point<float>> GetResult(const std::string &label)
+{
+  if (!label_to_idx_map.contains(label))
+    return std::nullopt;
+
+  const auto idx = label_to_idx_map.at(label);
+
+  const auto x = GetResult(xs, idx);
+
+  if (!x.has_value())
+    return std::nullopt;
+
+  const auto y = GetResult(ys, idx);
+
+  if (!y.has_value())
+    return std::nullopt;
+
+  return Point<float>{x.value(), y.value()};
+}
+
 int main(int argc, char *argv[])
 {
   std::string line;
@@ -168,33 +220,32 @@ int main(int argc, char *argv[])
   }
 
   // debug
-  std::println("Before Gauss elimination");
-  std::println("x equations:");
-  for (const auto &row : xs)
-    std::println("{}", row);
-  std::println("y equations:");
-  for (const auto &row : ys)
-    std::println("{}", row);
+  // std::println("Before Gauss elimination");
+  // std::println("x equations:");
+  // for (const auto &row : xs)
+  //   std::println("{}", row);
+  // std::println("y equations:");
+  // for (const auto &row : ys)
+  //   std::println("{}", row);
 
   ComputeRowEchelonForm(xs);
   ComputeRowEchelonForm(ys);
 
   // debug
-  std::println("After Gauss elimination");
-  std::println("x equations:");
-  for (const auto &row : xs)
-    std::println("{}", row);
-  std::println("y equations:");
-  for (const auto &row : ys)
-    std::println("{}", row);
+  // std::println("After Gauss elimination");
+  // std::println("x equations:");
+  // for (const auto &row : xs)
+  //   std::println("{}", row);
+  // std::println("y equations:");
+  // for (const auto &row : ys)
+  //   std::println("{}", row);
 
   std::string target = argc > 1 ? argv[1] : "X";
 
-  // TODO read result
-  // auto maybe_pos = FindPositionOfLabel(target);
+  auto maybe_pos = GetResult(target);
 
-  // if (maybe_pos.has_value())
-  //   std::println("\n{}", maybe_pos.value());
-  // else
-  //   std::println("\nNo solution.");
+  if (maybe_pos.has_value())
+    std::println("{}", maybe_pos.value());
+  else
+    std::println("No solution.");
 }
