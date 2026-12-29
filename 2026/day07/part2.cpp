@@ -48,6 +48,60 @@ void EnsureLabel(const std::string &label)
   AddVariableColumn(ys);
 }
 
+void DivideRow(std::vector<float> &row, float divisor)
+{
+  for (auto &e : row)
+    e /= divisor;
+}
+
+void AddScaledRow(std::vector<float> &r1, const std::vector<float> &r2, float s)
+{
+  assert(r1.size() == r2.size());
+  for (const auto i : std::views::iota(0u, r1.size()))
+    r1.at(i) += r2.at(i) * s;
+}
+
+void ComputeRowEchelonForm(Mat &matrix)
+{
+  const auto row_count = matrix.size();
+  const auto col_count = matrix.at(0).size();
+  std::unordered_set<std::size_t> used_rows;
+
+  for (const auto c :
+       std::ranges::views::iota(0u, col_count - 1))  // skip value column
+  {
+    // Find row with the highest absolute value in column c.
+    auto max_row_idx = std::ranges::max(
+        std::views::iota(0u, row_count) | std::views::filter(
+                                              [&](const auto &i)
+                                              {
+                                                return !used_rows.contains(i);
+                                              }),
+        [&](const auto &i, const auto &j)
+        {
+          return std::abs(matrix.at(i).at(c)) < std::abs(matrix.at(j).at(c));
+        });
+    auto &max_row = matrix.at(max_row_idx);
+
+    if (max_row.at(c) == 0)
+      continue;
+
+    // Ensure row[c] is 1.
+    DivideRow(max_row, max_row.at(c));
+
+    // Zero column c of other rows.
+    for (auto &row : matrix)
+    {
+      if (&row == &max_row || row.at(c) == 0)
+        continue;
+
+      AddScaledRow(row, max_row, -row.at(c));
+    }
+
+    used_rows.insert(max_row_idx);
+  }
+}
+
 int main(int argc, char *argv[])
 {
   std::string line;
