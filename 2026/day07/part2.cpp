@@ -30,6 +30,24 @@ Point<int> ParseOffset(std::string_view offset_str)
   return {std::stoi(dx_str) * dx_mul, std::stoi(dy_str) * dy_mul};
 }
 
+void AddVariableColumn(Mat &mat)
+{
+  for (auto &row : mat)
+  {
+    row.insert(row.end() - 1, 0);
+  }
+}
+
+void EnsureLabel(const std::string &label)
+{
+  if (label_to_idx_map.contains(label))
+    return;
+
+  label_to_idx_map.emplace(label, label_to_idx_map.size());
+  AddVariableColumn(xs);
+  AddVariableColumn(ys);
+}
+
 int main(int argc, char *argv[])
 {
   std::string line;
@@ -44,16 +62,38 @@ int main(int argc, char *argv[])
     const auto &tokens =
         Tokenize(line, ' ') | std::ranges::to<std::vector<std::string>>();
     std::string target_id = tokens.at(0);
+    EnsureLabel(target_id);
+    xs.emplace_back(std::vector<float>(label_to_idx_map.size() + 1));
+    ys.emplace_back(std::vector<float>(label_to_idx_map.size() + 1));
+    auto x_row = xs.end() - 1;
+    auto y_row = ys.end() - 1;
 
     if (line.find("between") != std::string::npos)
     {
       auto left_id = tokens.at(3);
       auto right_id = tokens.at(5);
+      EnsureLabel(left_id);
+      EnsureLabel(right_id);
+      x_row->at(label_to_idx_map.at(target_id)) = 2;
+      x_row->at(label_to_idx_map.at(left_id)) = -1;
+      x_row->at(label_to_idx_map.at(right_id)) = -1;
+      *(x_row->end() - 1) = 0;
+      y_row->at(label_to_idx_map.at(target_id)) = 2;
+      y_row->at(label_to_idx_map.at(left_id)) = -1;
+      y_row->at(label_to_idx_map.at(right_id)) = -1;
+      *(y_row->end() - 1) = 0;
     }
     else if (line.find("from") != std::string::npos)
     {
       auto origin_id = tokens.at(4);
+      EnsureLabel(origin_id);
       auto offset = ParseOffset(tokens.at(2));
+      x_row->at(label_to_idx_map.at(target_id)) = 1;
+      x_row->at(label_to_idx_map.at(origin_id)) = -1;
+      *(x_row->end() - 1) = offset.x;
+      y_row->at(label_to_idx_map.at(target_id)) = 1;
+      y_row->at(label_to_idx_map.at(origin_id)) = -1;
+      *(y_row->end() - 1) = offset.y;
     }
     else  // concrete position provided
     {
@@ -66,11 +106,36 @@ int main(int argc, char *argv[])
           std::stoi(
               std::string(
                   position_str.begin() + comma_idx + 1, position_str.end()))};
+      x_row->at(label_to_idx_map.at(target_id)) = 1;
+      *(x_row->end() - 1) = pos.x;
+      y_row->at(label_to_idx_map.at(target_id)) = 1;
+      *(y_row->end() - 1) = pos.y;
     }
   }
 
+  // debug
+  std::println("Before Gauss elimination");
+  std::println("X:");
+  for (const auto &row : xs)
+    std::println("{}", row);
+  std::println("Y:");
+  for (const auto &row : ys)
+    std::println("{}", row);
+
+  // TODO Gauss elim.
+
+  // debug
+  std::println("After Gauss elimination");
+  std::println("X:");
+  for (const auto &row : xs)
+    std::println("{}", row);
+  std::println("Y:");
+  for (const auto &row : ys)
+    std::println("{}", row);
+
   std::string target = argc > 1 ? argv[1] : "X";
 
+  // TODO read result
   // auto maybe_pos = FindPositionOfLabel(target);
 
   // if (maybe_pos.has_value())
