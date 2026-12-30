@@ -44,6 +44,19 @@ int GetBoardPrintTime()
   return print_time;
 }
 
+void PrintBoard()
+{
+  for (const auto y : std::views::iota(0u, height))
+  {
+    for (const auto x : std::views::iota(0u, width))
+    {
+      std::print("{}", board.at({(int)x, (int)y}));
+    }
+
+    std::println("");
+  }
+}
+
 int main()
 {
   std::string line;
@@ -67,8 +80,9 @@ int main()
     height++;
   }
 
-  // debug
   std::println("{}x{}", width, height);
+  // debug
+  PrintBoard();
 
   std::println("{}", GetBoardPrintTime());
 }
