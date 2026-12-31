@@ -244,6 +244,16 @@ std::string GetCandidateTiles(
         break;
     }
   }
+  else
+  {
+    candidates = candidates |
+                 std::views::filter(
+                     [](const auto &c)
+                     {
+                       return "F7-"s.contains(c);
+                     }) |
+                 std::ranges::to<std::string>();
+  }
 
   if (board.contains(down))
   {
@@ -304,6 +314,16 @@ std::string GetCandidateTiles(
                      std::ranges::to<std::string>();
         break;
     }
+  }
+  else
+  {
+    candidates = candidates |
+                 std::views::filter(
+                     [](const auto &c)
+                     {
+                       return "LJ-"s.contains(c);
+                     }) |
+                 std::ranges::to<std::string>();
   }
 
   if (board.contains(left))
@@ -366,6 +386,16 @@ std::string GetCandidateTiles(
         break;
     }
   }
+  else
+  {
+    candidates = candidates |
+                 std::views::filter(
+                     [](const auto &c)
+                     {
+                       return "FL|"s.contains(c);
+                     }) |
+                 std::ranges::to<std::string>();
+  }
 
   if (board.contains(right))
   {
@@ -426,6 +456,16 @@ std::string GetCandidateTiles(
                      std::ranges::to<std::string>();
         break;
     }
+  }
+  else
+  {
+    candidates = candidates |
+                 std::views::filter(
+                     [](const auto &c)
+                     {
+                       return "7J|"s.contains(c);
+                     }) |
+                 std::ranges::to<std::string>();
   }
 
   return candidates;
