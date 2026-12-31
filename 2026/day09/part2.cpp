@@ -1,6 +1,8 @@
+#include <algorithm>
 #include <iostream>
 #include <print>
 #include <ranges>
+#include <stack>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -155,6 +157,99 @@ void DeduceTraces()
     }
 
   } while (modified);
+}
+
+std::size_t CountKnownNeighbours(
+    const std::unordered_map<Point<int>, char> &board, const Point<int> &pos)
+{
+  std::size_t count = 0;
+
+  for (const auto &offset : NeighborDiffs<int>())
+  {
+    const Point<int> neighbor = {pos.x + offset.x, pos.y + offset.y};
+
+    if (board.contains(neighbor) && board.at(neighbor) != '.')
+      count++;
+  }
+
+  return count;
+}
+
+std::string GetCandidateTiles(
+    const std::unordered_map<Point<int>, char> &board, const Point<int> &pos)
+{
+  return "";
+}
+
+bool FindSolution()
+{
+  std::stack<std::pair<Point<int>, char>> guesses;
+  std::unordered_set<Point<int>> remaining =
+      board |
+      std::views::filter(
+          [](const auto &e)
+          {
+            return e.second == '.';
+          }) |
+      std::views::transform(
+          [](const auto &e)
+          {
+            return e.first;
+          }) |
+      std::ranges::to<std::unordered_set<Point<int>>>();
+
+  if (remaining.empty())
+  {
+    return true;
+  }
+
+  const auto first_pos = std::ranges::max(
+      remaining,
+      [](const auto &p1, const auto &p2)
+      {
+        return CountKnownNeighbours(board, p1) <
+               CountKnownNeighbours(board, p2);
+      });
+
+  auto candidates = GetCandidateTiles(board, first_pos);
+
+  for (const auto &candidate : candidates)
+    guesses.push({first_pos, candidate});
+
+  while (!guesses.empty())
+  {
+    auto [pos, tile] = guesses.top();
+    guesses.pop();
+    board.at(pos) = tile;
+    remaining.erase(pos);
+
+    if (remaining.empty())
+    {
+      return true;
+    }
+
+    const auto next_pos = std::ranges::max(
+        remaining,
+        [](const auto &p1, const auto &p2)
+        {
+          return CountKnownNeighbours(board, p1) <
+                 CountKnownNeighbours(board, p2);
+        });
+
+    auto candidates = GetCandidateTiles(board, next_pos);
+
+    if (candidates.empty())
+    {
+      board.at(pos) = '.';
+      remaining.insert(pos);
+      continue;
+    }
+
+    for (const auto &candidate : candidates)
+      guesses.push({next_pos, candidate});
+  }
+
+  return false;
 }
 
 int main()
