@@ -178,7 +178,257 @@ std::size_t CountKnownNeighbours(
 std::string GetCandidateTiles(
     const std::unordered_map<Point<int>, char> &board, const Point<int> &pos)
 {
-  return "";
+  using namespace std::literals::string_literals;
+
+  std::string candidates = "F7LJ-|";
+  Point<int> up = {pos.x, pos.y - 1}, down = {pos.x, pos.y + 1},
+             left = {pos.x - 1, pos.y}, right = {pos.x + 1, pos.y};
+
+  if (board.contains(up))
+  {
+    switch (board.at(up))
+    {
+      case 'F':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "LJ|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '7':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "LJ|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case 'L':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "F7-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case 'J':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "F7-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '-':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "F7-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '|':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "LJ|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+    }
+  }
+
+  if (board.contains(down))
+  {
+    switch (board.at(down))
+    {
+      case 'F':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "LJ-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '7':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "LJ-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case 'L':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "F7|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case 'J':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "F7|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '-':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "LJ-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '|':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "F7|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+    }
+  }
+
+  if (board.contains(left))
+  {
+    switch (board.at(left))
+    {
+      case 'F':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "7J-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '7':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "FL|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case 'L':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "7J-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case 'J':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "FL|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '-':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "7J-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '|':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "FL|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+    }
+  }
+
+  if (board.contains(right))
+  {
+    switch (board.at(right))
+    {
+      case 'F':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "7J|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '7':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "FL-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case 'L':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "7J|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case 'J':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "FL-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '-':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "FL-"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+      case '|':
+        candidates = candidates |
+                     std::views::filter(
+                         [](const auto &c)
+                         {
+                           return "7J|"s.contains(c);
+                         }) |
+                     std::ranges::to<std::string>();
+        break;
+    }
+  }
+
+  return candidates;
 }
 
 bool FindSolution()
@@ -280,6 +530,9 @@ int main()
   //   PrintBoard();
 
   DeduceTraces();
+
+  if (!FindSolution())
+    std::println("No solution");
 
   // debug
   //   std::println("");
