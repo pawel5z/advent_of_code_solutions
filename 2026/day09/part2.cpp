@@ -353,7 +353,7 @@ std::string GetCandidateTiles(
 
 bool FindSolution()
 {
-  std::stack<std::pair<Point<int>, char>> guesses;
+  std::stack<std::tuple<Point<int>, char, bool>> guesses;
   std::unordered_set<Point<int>> remaining =
       board |
       std::views::filter(
@@ -384,12 +384,11 @@ bool FindSolution()
   auto candidates = GetCandidateTiles(board, first_pos);
 
   for (const auto &candidate : candidates)
-    guesses.push({first_pos, candidate});
+    guesses.push({first_pos, candidate, false});
 
   while (!guesses.empty())
   {
-    auto [pos, tile] = guesses.top();
-    guesses.pop();
+    auto &[pos, tile, processed] = guesses.top();
     board.at(pos) = tile;
     remaining.erase(pos);
 
@@ -407,16 +406,25 @@ bool FindSolution()
         });
 
     auto candidates = GetCandidateTiles(board, next_pos);
+    processed = true;
 
     if (candidates.empty())
     {
-      board.at(pos) = '.';
-      remaining.insert(pos);
+      auto [pos, tile, processed] = guesses.top();
+
+      while (!guesses.empty() && processed)
+      {
+        board.at(pos) = '.';
+        remaining.insert(pos);
+        guesses.pop();
+        std::tie(pos, tile, processed) = guesses.top();
+      }
+
       continue;
     }
 
     for (const auto &candidate : candidates)
-      guesses.push({next_pos, candidate});
+      guesses.push({next_pos, candidate, false});
   }
 
   return false;
