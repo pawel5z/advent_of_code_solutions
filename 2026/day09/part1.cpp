@@ -2,6 +2,7 @@
 #include <print>
 #include <ranges>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "utils.h"
 
@@ -57,6 +58,99 @@ void PrintBoard()
   }
 }
 
+void DeduceTraces()
+{
+  using namespace std::literals::string_literals;
+
+  std::unordered_set<Point<int>> remaining =
+      std::views::keys(board) |
+      std::views::filter(
+          [](const auto &pos)
+          {
+            return board.at(pos) == '.';
+          }) |
+      std::ranges::to<std::unordered_set<Point<int>>>();
+
+  bool modified;
+
+  do
+  {
+    modified = false;
+
+    for (auto pos_it = remaining.begin(); pos_it != remaining.end();)
+    {
+      const auto pos = *pos_it;
+      Point<int> up = {pos.x, pos.y - 1}, down = {pos.x, pos.y + 1},
+                 left = {pos.x - 1, pos.y}, right = {pos.x + 1, pos.y};
+
+      if ((!board.contains(up) || "#-LJ"s.contains(board.at(up))) &&
+          (!board.contains(left) || "#|7J"s.contains(board.at(left))) &&
+          "7J-."s.contains(board.at(right)) && "LJ|."s.contains(board.at(down)))
+      // F placement
+      {
+        board.at(pos) = 'F';
+        pos_it = remaining.erase(pos_it);
+        modified = true;
+      }
+      else if (
+          (!board.contains(up) || "#-LJ"s.contains(board.at(up))) &&
+          (!board.contains(right) || "#|FL"s.contains(board.at(right))) &&
+          "FL-."s.contains(board.at(left)) && "LJ|."s.contains(board.at(down)))
+      // 7 placement
+      {
+        board.at(pos) = '7';
+        pos_it = remaining.erase(pos_it);
+        modified = true;
+      }
+      else if (
+          (!board.contains(down) || "#-F7"s.contains(board.at(down))) &&
+          (!board.contains(left) || "#|7J"s.contains(board.at(left))) &&
+          "7J-."s.contains(board.at(right)) && "F7|."s.contains(board.at(up)))
+      // L placement
+      {
+        board.at(pos) = 'L';
+        pos_it = remaining.erase(pos_it);
+        modified = true;
+      }
+      else if (
+          (!board.contains(down) || "#-F7"s.contains(board.at(down))) &&
+          (!board.contains(right) || "#|FL"s.contains(board.at(right))) &&
+          "FL-."s.contains(board.at(left)) && "F7|."s.contains(board.at(up)))
+      // J placement
+      {
+        board.at(pos) = 'J';
+        pos_it = remaining.erase(pos_it);
+        modified = true;
+      }
+      else if (
+          (!board.contains(left) || "#|7J"s.contains(board.at(left))) &&
+          (!board.contains(right) || "#|FL"s.contains(board.at(right))) &&
+          "F7|."s.contains(board.at(up)) && "LJ|."s.contains(board.at(down)))
+      // | placement
+      {
+        board.at(pos) = '|';
+        pos_it = remaining.erase(pos_it);
+        modified = true;
+      }
+      else if (
+          (!board.contains(up) || "#-LJ"s.contains(board.at(up))) &&
+          (!board.contains(down) || "#-F7"s.contains(board.at(down))) &&
+          "FL-."s.contains(board.at(left)) && "7J-."s.contains(board.at(right)))
+      // - placement
+      {
+        board.at(pos) = '-';
+        pos_it = remaining.erase(pos_it);
+        modified = true;
+      }
+      else
+      {
+        pos_it++;
+      }
+    }
+
+  } while (modified);
+}
+
 int main()
 {
   std::string line;
@@ -82,6 +176,12 @@ int main()
 
   std::println("{}x{}", width, height);
   // debug
+  PrintBoard();
+
+  DeduceTraces();
+
+  // debug
+  std::println("");
   PrintBoard();
 
   std::println("{}", GetBoardPrintTime());
