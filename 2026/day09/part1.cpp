@@ -9,9 +9,9 @@
 std::size_t width = 0, height = 0;
 std::unordered_map<Point<int>, char> board;
 
-int GetBoardPrintTime()
+int64_t GetBoardPrintTime()
 {
-  int print_time = 0;
+  int64_t print_time = 0;
 
   for (const auto &e : board)
   {
