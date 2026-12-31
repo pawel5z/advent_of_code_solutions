@@ -83,9 +83,10 @@ void DeduceTraces()
       Point<int> up = {pos.x, pos.y - 1}, down = {pos.x, pos.y + 1},
                  left = {pos.x - 1, pos.y}, right = {pos.x + 1, pos.y};
 
-      if ((!board.contains(up) || "#-LJ"s.contains(board.at(up))) &&
-          (!board.contains(left) || "#|7J"s.contains(board.at(left))) &&
-          "7J-."s.contains(board.at(right)) && "LJ|."s.contains(board.at(down)))
+      if (((!board.contains(up) || "#-LJ"s.contains(board.at(up))) &&
+           (!board.contains(left) || "#|7J"s.contains(board.at(left)))) ||
+          (board.contains(right) && "7J-"s.contains(board.at(right)) &&
+           board.contains(down) && "LJ|"s.contains(board.at(down))))
       // F placement
       {
         board.at(pos) = 'F';
@@ -93,9 +94,10 @@ void DeduceTraces()
         modified = true;
       }
       else if (
-          (!board.contains(up) || "#-LJ"s.contains(board.at(up))) &&
-          (!board.contains(right) || "#|FL"s.contains(board.at(right))) &&
-          "FL-."s.contains(board.at(left)) && "LJ|."s.contains(board.at(down)))
+          ((!board.contains(up) || "#-LJ"s.contains(board.at(up))) &&
+           (!board.contains(right) || "#|FL"s.contains(board.at(right)))) ||
+          (board.contains(left) && "FL-"s.contains(board.at(left)) &&
+           board.contains(down) && "LJ|"s.contains(board.at(down))))
       // 7 placement
       {
         board.at(pos) = '7';
@@ -103,9 +105,10 @@ void DeduceTraces()
         modified = true;
       }
       else if (
-          (!board.contains(down) || "#-F7"s.contains(board.at(down))) &&
-          (!board.contains(left) || "#|7J"s.contains(board.at(left))) &&
-          "7J-."s.contains(board.at(right)) && "F7|."s.contains(board.at(up)))
+          ((!board.contains(down) || "#-F7"s.contains(board.at(down))) &&
+           (!board.contains(left) || "#|7J"s.contains(board.at(left)))) ||
+          (board.contains(right) && "7J-"s.contains(board.at(right)) &&
+           board.contains(up) && "F7|"s.contains(board.at(up))))
       // L placement
       {
         board.at(pos) = 'L';
@@ -113,9 +116,10 @@ void DeduceTraces()
         modified = true;
       }
       else if (
-          (!board.contains(down) || "#-F7"s.contains(board.at(down))) &&
-          (!board.contains(right) || "#|FL"s.contains(board.at(right))) &&
-          "FL-."s.contains(board.at(left)) && "F7|."s.contains(board.at(up)))
+          ((!board.contains(down) || "#-F7"s.contains(board.at(down))) &&
+           (!board.contains(right) || "#|FL"s.contains(board.at(right)))) ||
+          (board.contains(left) && "FL-"s.contains(board.at(left)) &&
+           board.contains(up) && "F7|"s.contains(board.at(up))))
       // J placement
       {
         board.at(pos) = 'J';
@@ -123,9 +127,10 @@ void DeduceTraces()
         modified = true;
       }
       else if (
-          (!board.contains(left) || "#|7J"s.contains(board.at(left))) &&
-          (!board.contains(right) || "#|FL"s.contains(board.at(right))) &&
-          "F7|."s.contains(board.at(up)) && "LJ|."s.contains(board.at(down)))
+          ((!board.contains(left) || "#|7J"s.contains(board.at(left))) &&
+           (!board.contains(right) || "#|FL"s.contains(board.at(right)))) ||
+          (board.contains(up) && "F7|"s.contains(board.at(up)) &&
+           board.contains(down) && "LJ|"s.contains(board.at(down))))
       // | placement
       {
         board.at(pos) = '|';
@@ -133,9 +138,10 @@ void DeduceTraces()
         modified = true;
       }
       else if (
-          (!board.contains(up) || "#-LJ"s.contains(board.at(up))) &&
-          (!board.contains(down) || "#-F7"s.contains(board.at(down))) &&
-          "FL-."s.contains(board.at(left)) && "7J-."s.contains(board.at(right)))
+          ((!board.contains(up) || "#-LJ"s.contains(board.at(up))) &&
+           (!board.contains(down) || "#-F7"s.contains(board.at(down)))) ||
+          (board.contains(left) && "FL-"s.contains(board.at(left)) &&
+           board.contains(right) && "7J-"s.contains(board.at(right))))
       // - placement
       {
         board.at(pos) = '-';
@@ -176,13 +182,13 @@ int main()
 
   std::println("{}x{}", width, height);
   // debug
-  PrintBoard();
+  //   PrintBoard();
 
   DeduceTraces();
 
   // debug
-  std::println("");
-  PrintBoard();
+  //   std::println("");
+  //   PrintBoard();
 
   std::println("{}", GetBoardPrintTime());
 }
