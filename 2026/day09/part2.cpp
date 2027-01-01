@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <iostream>
 #include <print>
+#include <queue>
 #include <ranges>
 #include <stack>
 #include <unordered_map>
@@ -351,6 +352,104 @@ std::string GetCandidateTiles(
   return candidates;
 }
 
+std::generator<Point<int>> ConnectedTiles(const char tile)
+{
+  switch (tile)
+  {
+    case 'F':
+      co_yield {1, 0};
+      co_yield {0, 1};
+      break;
+
+    case '7':
+      co_yield {-1, 0};
+      co_yield {0, 1};
+      break;
+
+    case 'L':
+      co_yield {0, -1};
+      co_yield {1, 0};
+      break;
+
+    case 'J':
+      co_yield {-1, 0};
+      co_yield {0, -1};
+      break;
+
+    case '-':
+      co_yield {1, 0};
+      co_yield {-1, 0};
+      break;
+
+    case '|':
+      co_yield {0, 1};
+      co_yield {0, -1};
+      break;
+  }
+}
+
+bool HasLoopNotReachingAllTiles(
+    const std::unordered_map<Point<int>, char> &board)
+{
+  using namespace std::literals::string_literals;
+
+  std::unordered_map<Point<int>, bool> trace_components =
+      board |
+      std::views::filter(
+          [](const auto &e)
+          {
+            return "F7LJ-|"s.contains(e.second);
+          }) |
+      std::views::transform(
+          [](const auto &e)
+          {
+            return std::pair<Point<int>, bool>{e.first, false};
+          }) |
+      std::ranges::to<std::unordered_map<Point<int>, bool>>();
+
+  for (auto &e : trace_components)
+  {
+    auto &[start_point, start_visited] = e;
+
+    if (start_visited)
+      continue;
+
+    std::queue<std::pair<Point<int>, Point<int>>> to_visit(
+        {{start_point, start_point}});
+
+    while (!to_visit.empty())
+    {
+      auto [cur, pred] = to_visit.front();
+      to_visit.pop();
+
+      if (trace_components.at(cur))
+      {
+        // There is a cycle. At this point, if there is any unvisited trace
+        // component, then we have a loop not containing all tiles.
+        return std::ranges::any_of(
+            trace_components,
+            [](const auto &e)
+            {
+              return !e.second;
+            });
+      }
+
+      trace_components.at(cur) = true;
+
+      for (const auto &offset : ConnectedTiles(board.at(cur)))
+      {
+        const Point<int> neighbor = {cur.x + offset.x, cur.y + offset.y};
+
+        if (board.contains(neighbor) && !"#."s.contains(board.at(neighbor)) &&
+            neighbor != pred)
+          to_visit.push({neighbor, cur});
+      }
+    }
+  }
+
+  return false;
+}
+
 bool FindSolution()
 {
   std::stack<std::tuple<Point<int>, char, bool>> guesses;
@@ -391,10 +490,30 @@ bool FindSolution()
     auto &[pos, tile, processed] = guesses.top();
     board.at(pos) = tile;
     remaining.erase(pos);
+    processed = true;
 
     if (remaining.empty())
     {
-      return true;
+      if (HasLoopNotReachingAllTiles(board))
+      {
+        auto [pos, tile, processed] = guesses.top();
+
+        while (!guesses.empty() && processed)
+        {
+          board.at(pos) = '.';
+          remaining.insert(pos);
+          guesses.pop();
+
+          if (!guesses.empty())
+            std::tie(pos, tile, processed) = guesses.top();
+        }
+
+        continue;
+      }
+      else
+      {
+        return true;
+      }
     }
 
     const auto next_pos = std::ranges::max(
@@ -406,9 +525,8 @@ bool FindSolution()
         });
 
     auto candidates = GetCandidateTiles(board, next_pos);
-    processed = true;
 
-    if (candidates.empty())
+    if (candidates.empty() || HasLoopNotReachingAllTiles(board))
     {
       auto [pos, tile, processed] = guesses.top();
 
@@ -417,7 +535,9 @@ bool FindSolution()
         board.at(pos) = '.';
         remaining.insert(pos);
         guesses.pop();
-        std::tie(pos, tile, processed) = guesses.top();
+
+        if (!guesses.empty())
+          std::tie(pos, tile, processed) = guesses.top();
       }
 
       continue;
