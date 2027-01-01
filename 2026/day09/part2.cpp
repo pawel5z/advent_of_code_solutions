@@ -160,7 +160,7 @@ void DeduceTraces()
   } while (modified);
 }
 
-std::size_t CountKnownNeighbours(
+std::size_t TileSelectionRank(
     const std::unordered_map<Point<int>, char> &board, const Point<int> &pos)
 {
   std::size_t count = 0;
@@ -169,7 +169,7 @@ std::size_t CountKnownNeighbours(
   {
     const Point<int> neighbor = {pos.x + offset.x, pos.y + offset.y};
 
-    if (board.contains(neighbor) && board.at(neighbor) != '.')
+    if (!board.contains(neighbor) || board.at(neighbor) != '.')
       count++;
   }
 
@@ -493,8 +493,7 @@ bool FindSolution()
       remaining,
       [](const auto &p1, const auto &p2)
       {
-        return CountKnownNeighbours(board, p1) <
-               CountKnownNeighbours(board, p2);
+        return TileSelectionRank(board, p1) < TileSelectionRank(board, p2);
       });
 
   auto candidates = GetCandidateTiles(board, first_pos);
@@ -528,8 +527,7 @@ bool FindSolution()
         remaining,
         [](const auto &p1, const auto &p2)
         {
-          return CountKnownNeighbours(board, p1) <
-                 CountKnownNeighbours(board, p2);
+          return TileSelectionRank(board, p1) < TileSelectionRank(board, p2);
         });
 
     auto candidates = GetCandidateTiles(board, next_pos);
