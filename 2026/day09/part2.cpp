@@ -450,6 +450,23 @@ bool HasLoopNotReachingAllTiles(
   return false;
 }
 
+void RevertPlacements(
+    std::stack<std::tuple<Point<int>, char, bool>> &guesses,
+    std::unordered_set<Point<int>> &remaining)
+{
+  auto [pos, tile, processed] = guesses.top();
+
+  while (!guesses.empty() && processed)
+  {
+    board.at(pos) = '.';
+    remaining.insert(pos);
+    guesses.pop();
+
+    if (!guesses.empty())
+      std::tie(pos, tile, processed) = guesses.top();
+  }
+}
+
 bool FindSolution()
 {
   std::stack<std::tuple<Point<int>, char, bool>> guesses;
@@ -496,18 +513,7 @@ bool FindSolution()
     {
       if (HasLoopNotReachingAllTiles(board))
       {
-        auto [pos, tile, processed] = guesses.top();
-
-        while (!guesses.empty() && processed)
-        {
-          board.at(pos) = '.';
-          remaining.insert(pos);
-          guesses.pop();
-
-          if (!guesses.empty())
-            std::tie(pos, tile, processed) = guesses.top();
-        }
-
+        RevertPlacements(guesses, remaining);
         continue;
       }
       else
@@ -528,18 +534,7 @@ bool FindSolution()
 
     if (candidates.empty() || HasLoopNotReachingAllTiles(board))
     {
-      auto [pos, tile, processed] = guesses.top();
-
-      while (!guesses.empty() && processed)
-      {
-        board.at(pos) = '.';
-        remaining.insert(pos);
-        guesses.pop();
-
-        if (!guesses.empty())
-          std::tie(pos, tile, processed) = guesses.top();
-      }
-
+      RevertPlacements(guesses, remaining);
       continue;
     }
 
@@ -584,7 +579,7 @@ int main()
 
   // debug
   //   std::println("");
-  PrintBoard();
+  // PrintBoard();
 
   std::println("{}", GetBoardPrintTime());
 }
