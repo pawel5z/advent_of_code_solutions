@@ -414,12 +414,12 @@ bool HasLoopNotReachingAllTiles(
     if (start_visited)
       continue;
 
-    std::queue<std::pair<Point<int>, Point<int>>> to_visit(
+    std::stack<std::pair<Point<int>, Point<int>>> to_visit(
         {{start_point, start_point}});
 
     while (!to_visit.empty())
     {
-      auto [cur, pred] = to_visit.front();
+      auto [cur, pred] = to_visit.top();
       to_visit.pop();
 
       if (trace_components.at(cur))
@@ -440,8 +440,9 @@ bool HasLoopNotReachingAllTiles(
       {
         const Point<int> neighbor = {cur.x + offset.x, cur.y + offset.y};
 
-        if (board.contains(neighbor) && !"#."s.contains(board.at(neighbor)) &&
-            neighbor != pred)
+        if (board.contains(neighbor) && neighbor != pred &&
+            !"#."s.contains(board.at(neighbor)) &&
+            !trace_components.at(neighbor))
           to_visit.push({neighbor, cur});
       }
     }
@@ -510,18 +511,14 @@ bool FindSolution()
 
     std::print(std::cerr, "Remaining: {}    \r", remaining.size());
 
-    if (remaining.empty())
+    if (HasLoopNotReachingAllTiles(board))
     {
-      if (HasLoopNotReachingAllTiles(board))
-      {
-        RevertPlacements(guesses, remaining);
-        continue;
-      }
-      else
-      {
-        return true;
-      }
+      RevertPlacements(guesses, remaining);
+      continue;
     }
+
+    if (remaining.empty())
+      return true;
 
     const auto next_pos = std::ranges::max(
         remaining,
@@ -532,7 +529,7 @@ bool FindSolution()
 
     auto candidates = GetCandidateTiles(board, next_pos);
 
-    if (candidates.empty() || HasLoopNotReachingAllTiles(board))
+    if (candidates.empty())
     {
       RevertPlacements(guesses, remaining);
       continue;
