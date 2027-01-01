@@ -545,6 +545,17 @@ bool FindSolution()
   return false;
 }
 
+std::size_t MissingTilesCount()
+{
+  std::size_t count = 0;
+
+  for (const auto &tile : std::views::values(board))
+    if (tile == '.')
+      count++;
+
+  return count;
+}
+
 int main()
 {
   std::string line;
@@ -572,7 +583,9 @@ int main()
   // debug
   //   PrintBoard();
 
+  std::println("Number of missing tiles: {}", MissingTilesCount());
   DeduceTraces();
+  std::println("Number of missing tiles: {}", MissingTilesCount());
 
   if (!FindSolution())
     std::println("No solution");
