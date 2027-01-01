@@ -342,13 +342,13 @@ int TileSelectionRank(
 {
   int rank = 0;
 
-  for (const auto &offset : NeighborDiffs<int>())
-  {
-    const Point<int> neighbor = {pos.x + offset.x, pos.y + offset.y};
+  // for (const auto &offset : NeighborDiffs<int>())
+  // {
+  //   const Point<int> neighbor = {pos.x + offset.x, pos.y + offset.y};
 
-    if (!board.contains(neighbor) || board.at(neighbor) != '.')
-      rank--;
-  }
+  //   if (!board.contains(neighbor) || board.at(neighbor) != '.')
+  //     rank--;
+  // }
 
   return rank + GetCandidateTiles(board, pos).length();
 }
@@ -389,63 +389,37 @@ std::generator<Point<int>> ConnectedTiles(const char tile)
   }
 }
 
-bool HasLoopNotReachingAllTiles(
-    const std::unordered_map<Point<int>, char> &board)
+bool HasLoop(
+    const std::unordered_map<Point<int>, char> &board,
+    const Point<int> &newly_added)
 {
   using namespace std::literals::string_literals;
 
-  std::unordered_map<Point<int>, bool> trace_components =
-      board |
-      std::views::filter(
-          [](const auto &e)
-          {
-            return "F7LJ-|"s.contains(e.second);
-          }) |
-      std::views::transform(
-          [](const auto &e)
-          {
-            return std::pair<Point<int>, bool>{e.first, false};
-          }) |
-      std::ranges::to<std::unordered_map<Point<int>, bool>>();
+  std::unordered_set<Point<int>> trace_components;
+  std::stack<std::pair<Point<int>, Point<int>>> to_visit(
+      {{newly_added, newly_added}});
 
-  for (auto &e : trace_components)
+  while (!to_visit.empty())
   {
-    auto &[start_point, start_visited] = e;
+    auto [cur, pred] = to_visit.top();
+    to_visit.pop();
 
-    if (start_visited)
-      continue;
-
-    std::stack<std::pair<Point<int>, Point<int>>> to_visit(
-        {{start_point, start_point}});
-
-    while (!to_visit.empty())
+    if (trace_components.contains(cur))
     {
-      auto [cur, pred] = to_visit.top();
-      to_visit.pop();
+      // Cycle detected.
+      return true;
+    }
 
-      if (trace_components.at(cur))
-      {
-        // There is a cycle. At this point, if there is any unvisited trace
-        // component, then we have a loop not containing all tiles.
-        return std::ranges::any_of(
-            trace_components,
-            [](const auto &e)
-            {
-              return !e.second;
-            });
-      }
+    trace_components.insert(cur);
 
-      trace_components.at(cur) = true;
+    for (const auto &offset : ConnectedTiles(board.at(cur)))
+    {
+      const Point<int> neighbor = {cur.x + offset.x, cur.y + offset.y};
 
-      for (const auto &offset : ConnectedTiles(board.at(cur)))
-      {
-        const Point<int> neighbor = {cur.x + offset.x, cur.y + offset.y};
-
-        if (board.contains(neighbor) && neighbor != pred &&
-            !"#."s.contains(board.at(neighbor)) &&
-            !trace_components.at(neighbor))
-          to_visit.push({neighbor, cur});
-      }
+      if (board.contains(neighbor) && neighbor != pred &&
+          !"#."s.contains(board.at(neighbor)) &&
+          !trace_components.contains(neighbor))
+        to_visit.push({neighbor, cur});
     }
   }
 
@@ -520,7 +494,7 @@ bool FindSolution()
       t = high_resolution_clock::now();
     }
 
-    if (HasLoopNotReachingAllTiles(board))
+    if (HasLoop(board, pos) && !remaining.empty())
     {
       RevertPlacements(guesses, remaining);
       continue;
