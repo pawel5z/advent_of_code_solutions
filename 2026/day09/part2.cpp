@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <chrono>
 #include <iostream>
 #include <print>
 #include <queue>
@@ -502,6 +503,10 @@ bool FindSolution()
   for (const auto &candidate : candidates)
     guesses.push({first_pos, candidate, false});
 
+  using std::chrono::high_resolution_clock;
+  using namespace std::chrono_literals;
+  auto t = high_resolution_clock::now();
+
   while (!guesses.empty())
   {
     auto &[pos, tile, processed] = guesses.top();
@@ -509,7 +514,11 @@ bool FindSolution()
     remaining.erase(pos);
     processed = true;
 
+    if (high_resolution_clock::now() - t >= 1000ms)
+    {
     std::print(std::cerr, "Remaining: {}    \r", remaining.size());
+      t = high_resolution_clock::now();
+    }
 
     if (HasLoopNotReachingAllTiles(board))
     {
