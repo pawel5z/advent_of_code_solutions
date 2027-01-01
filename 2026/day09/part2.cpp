@@ -161,22 +161,6 @@ void DeduceTraces()
   } while (modified);
 }
 
-std::size_t TileSelectionRank(
-    const std::unordered_map<Point<int>, char> &board, const Point<int> &pos)
-{
-  std::size_t count = 0;
-
-  for (const auto &offset : NeighborDiffs<int>())
-  {
-    const Point<int> neighbor = {pos.x + offset.x, pos.y + offset.y};
-
-    if (!board.contains(neighbor) || board.at(neighbor) != '.')
-      count++;
-  }
-
-  return count;
-}
-
 std::string GetCandidateTiles(
     const std::unordered_map<Point<int>, char> &board, const Point<int> &pos)
 {
@@ -353,6 +337,22 @@ std::string GetCandidateTiles(
   return candidates;
 }
 
+int TileSelectionRank(
+    const std::unordered_map<Point<int>, char> &board, const Point<int> &pos)
+{
+  int rank = 0;
+
+  for (const auto &offset : NeighborDiffs<int>())
+  {
+    const Point<int> neighbor = {pos.x + offset.x, pos.y + offset.y};
+
+    if (!board.contains(neighbor) || board.at(neighbor) != '.')
+      rank--;
+  }
+
+  return rank + GetCandidateTiles(board, pos).length();
+}
+
 std::generator<Point<int>> ConnectedTiles(const char tile)
 {
   switch (tile)
@@ -491,7 +491,7 @@ bool FindSolution()
     return true;
   }
 
-  const auto first_pos = std::ranges::max(
+  const auto first_pos = std::ranges::min(
       remaining,
       [](const auto &p1, const auto &p2)
       {
@@ -516,7 +516,7 @@ bool FindSolution()
 
     if (high_resolution_clock::now() - t >= 1000ms)
     {
-    std::print(std::cerr, "Remaining: {}    \r", remaining.size());
+      std::print(std::cerr, "Remaining: {}    \r", remaining.size());
       t = high_resolution_clock::now();
     }
 
@@ -529,7 +529,7 @@ bool FindSolution()
     if (remaining.empty())
       return true;
 
-    const auto next_pos = std::ranges::max(
+    const auto next_pos = std::ranges::min(
         remaining,
         [](const auto &p1, const auto &p2)
         {
