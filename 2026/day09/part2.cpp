@@ -509,6 +509,8 @@ bool FindSolution()
     remaining.erase(pos);
     processed = true;
 
+    std::print(std::cerr, "Remaining: {}    \r", remaining.size());
+
     if (remaining.empty())
     {
       if (HasLoopNotReachingAllTiles(board))
@@ -588,11 +590,11 @@ int main()
   std::println("Number of missing tiles: {}", MissingTilesCount());
 
   if (!FindSolution())
-    std::println("No solution");
+    std::println("\nNo solution");
 
   // debug
   //   std::println("");
   // PrintBoard();
 
-  std::println("{}", GetBoardPrintTime());
+  std::println("\n{}", GetBoardPrintTime());
 }
